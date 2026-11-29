@@ -24,7 +24,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
 public class ConfigManager {
-    public static final String CURRENT_CONFIG_VERSION = "3.5.0";
+    public static final String CURRENT_CONFIG_VERSION = "4.0.0";
     private static final MiniMessage MM = MiniMessage.miniMessage();
 
     private final LandClaimPlugin plugin;

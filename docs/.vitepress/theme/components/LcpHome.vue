@@ -47,7 +47,7 @@ const switchTabs = [
 
 const commandRows = [
   { cmd: '/claim', scope: 'Claim chunk', note: 'Claims your current 16x16 chunk or active profile' },
-  { cmd: '/claim menu settings', scope: 'Claim settings', note: 'Toggle PvP, titles, colors, TNT explosions, and mob spawning', highlight: true },
+  { cmd: '/claim menu settings', scope: 'Paper Dialog', note: 'Configure PvP, titles, TNT explosions, mob spawning, and Locator Bar privacy', highlight: true },
   { cmd: '/claim toggle <mode>', scope: 'Visualization', note: 'Switch between display_entities, particles, and off' },
   { cmd: '/claim ban <player>', scope: 'Moderation', note: 'Blocks claim entry at chunk borders across server restarts' },
   { cmd: '/claim admin <action>', scope: 'Administration', note: 'Supports console selectors and chunk allowance caps' }
@@ -92,9 +92,9 @@ async function copyQuickCommand() {
     <section class="lcp-hero">
       <div class="lcp-container lcp-hero__grid">
         <div class="lcp-hero__copy">
-          <h1 class="lcp-hero__title">Claim protection built for Paper</h1>
+          <h1 class="lcp-hero__title">Claim protection built for Paper & Folia 1.21.6+</h1>
           <p class="lcp-hero__lead">
-            Protect builds, custom roles, warps, TNT rules, and mob spawning on Paper.
+            Protect builds, custom roles, warps, TNT rules, Locator Bar privacy, and modern mobs with native Paper Dialogs.
           </p>
           <div class="lcp-actions">
             <a class="key key--primary" :href="withBase('/guide/installation')">Install plugin</a>

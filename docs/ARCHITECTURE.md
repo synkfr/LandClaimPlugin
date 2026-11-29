@@ -5,19 +5,20 @@
 LandClaimPlugin follows a **modular, manager-based architecture** with clear separation of concerns. The plugin entry point (`LandClaimPlugin`) acts as a lightweight orchestrator that initializes and wires together specialized managers.
 
 ```
-LandClaimPlugin (entry point)
+LandClaimPlugin (entry point + LandClaimBootstrap)
 ├── ConfigManager         — Upgrade backups (.bk), grouped Okaeri YAML configs, locales, and menus
 ├── DatabaseManager       — Database connection + DAO routing
 ├── CacheManager          — Caffeine in-memory caches
 ├── RedisManager          — Cross-server pub/sub sync
-├── ClaimManager          — Core claim business logic
+├── ClaimManager          — Core claim business logic & O(1) spatial/ID indexes
 ├── CombatManager         — Combat tag integration
 ├── VisualizationManager  — Boundary rendering
 ├── WarpManager           — Warp point management
-├── MinimapManager        — In-game held Territory Map canvas
+├── MinimapManager        — In-game held Territory Map canvas (DataComponent MAP_ID)
+├── LocatorBarManager     — 1.21.6+ Locator Bar privacy and color tinting
 ├── UpdateManager         — Modrinth async update checker
-├── CommandHandler        — Cloud command framework
-├── ListenerManager       — Event listener registration
+├── CommandHandler        — Native Paper Brigadier registration (LifecycleEvents.COMMANDS)
+├── ListenerManager       — Event listener registration (including 1.21.9+ runtime hooks)
 └── HookManager           — Third-party plugin integrations
 ```
 
@@ -32,19 +33,20 @@ LandClaimPlugin (entry point)
 5. CacheManager init (Caffeine caches)
 6. RedisManager init (optional cross-server sync)
 7. V1 → V2 SQL migration
-8. Business logic managers (Combat, Claim, Visualization, Warp)
-9. CommandHandler (Cloud framework + thread pool)
-10. ListenerManager (all Bukkit listeners)
+8. Business logic managers (Combat, Claim, Visualization, Warp, LocatorBar)
+9. CommandHandler (Paper Brigadier via `LandClaimBootstrap`)
+10. ListenerManager (all Paper/Bukkit listeners + optional 1.21.9+ Copper Golem hook)
 11. HookManager (WorldGuard, BlueMap, Dynmap, etc.)
 ```
 
 ### Shutdown (`onDisable`)
 ```
-1. CommandHandler.shutdown() — drain thread pool
-2. WarpManager.save() — persist warp data
-3. VisualizationManager.cleanupLocalDisplays() — remove visual effects
-4. DatabaseManager.shutdown() — close connections
-5. RedisManager.shutdown() — close pub/sub
+1. LocatorBarManager.shutdown() — clear transient stealth modifiers & tints
+2. CommandHandler.shutdown() — drain command state
+3. WarpManager.save() — persist warp data
+4. VisualizationManager.cleanupLocalDisplays() — remove visual effects
+5. DatabaseManager.shutdown() — close connections
+6. RedisManager.shutdown() — close pub/sub
 ```
 
 ## Package Structure
@@ -52,8 +54,9 @@ LandClaimPlugin (entry point)
 ```
 org.ayosynk.landClaimPlugin
 ├── LandClaimPlugin.java          — Plugin entry point
-├── commands/                     — Cloud command implementations
-│   ├── CommandHandler.java       — Central command registry
+├── bootstrap/                    — Paper PluginBootstrap (`LandClaimBootstrap`)
+├── commands/                     — Native Paper Brigadier command implementations
+│   ├── CommandHandler.java       — Central Brigadier registry & state helpers
 │   ├── LandClaimCommand.java     — Command interface
 │   ├── ClaimCommand.java         — /claim base command
 │   ├── UnclaimCommand.java       — /unclaim
@@ -191,43 +194,42 @@ When a player claims a chunk (`ClaimManager.claimChunk()`):
 
 ### Command Architecture
 
-Commands use the **Cloud framework** with a custom `ExecutionCoordinator`:
+Commands register through Paper's native **Brigadier API** inside `LandClaimBootstrap` (`LifecycleEvents.COMMANDS`):
 
-- **Parsing**: Runs on calling thread (lightweight tokenization)
-- **Suggestions**: Runs on calling thread (prevents deadlocks)
-- **Execution**: Runs on dedicated 4-thread daemon pool (heavy I/O off main)
+- **Suggestions**: Non-blocking (`PlayerLookup`, cached claims/warps, async suggestion providers)
+- **Execution**: Dispatches player/region work safely via Paper and Folia schedulers (`FoliaScheduler`)
 
-All commands extend `LandClaimCommand` interface and register via `CommandHandler`.
+All subcommands implement the `LandClaimCommand` interface and register through `CommandHandler`.
 
-### GUI Framework
+### Hybrid Dialog & GUI Framework
 
-Custom inventory-based GUI framework (`gui/framework/`):
+`ClaimDialogs` builds native Paper `1.21.6+` `Dialog` screens (settings, titles, rename/alias, role setup, prompts, and confirmations) for Java clients, routing Bedrock clients to Geyser forms and paginated inventories to the custom `DataComponentTypes` GUI framework (`gui/framework/`):
 
 - `CustomGui` — Base class implementing `InventoryHolder` for reliable event routing
 - `PaginatedGui` — Extends CustomGui with page-based navigation
 - `SlotDefinition` — Maps structure characters to items + click handlers
-- `GuiListener` — Single Bukkit listener routing clicks to correct GUI instance
-- Thread-safe: `open()` schedules to main thread if called async
+- `GuiListener` — Single listener routing clicks to the correct GUI instance
+- Region-safe: `open()` dispatches onto the owning entity scheduler when called off-region
 
 ## Data Flow
 
 ```
 Player Action
     ↓
-Command (Cloud framework, async thread pool)
+Command (Paper Brigadier -> FoliaScheduler)
     ↓
-ClaimManager (business logic + validation)
+ClaimManager (business logic + spatial/ID index)
     ↓
 CacheManager (Caffeine in-memory) → DatabaseManager (async DB writes)
     ↓                              → RedisManager (pub/sub to other servers)
-HookManager (refresh map hooks)
+HookManager + LocatorBarManager (sync maps & waypoint state)
 ```
 
 ## Threading Model
 
-| Thread | Purpose |
-|--------|---------|
-| Main (server) | Bukkit events, inventory opens, scheduler |
-| LandClaim-Command-Worker (×4) | Command execution, DB reads, GUI building |
-| ForkJoinPool (async) | DAO operations (`CompletableFuture.runAsync`) |
+| Thread / Scheduler | Purpose |
+|---|---|
+| Paper Main / Folia Region | Events, chunk operations, inventory/dialog opens (`RegionScheduler`, `EntityScheduler`) |
+| `FoliaScheduler` Global | Server-wide periodic ticks (`GlobalRegionScheduler`) |
+| `AsyncScheduler` / ForkJoinPool | Database DAOs, HTTP update checks, Redis async reconnects |
 | Redis subscriber (×1) | Pub/sub message handling |

@@ -17,25 +17,27 @@ cd LandClaimPlugin
 mvn clean package
 ```
 
-Output: `target/LandClaimPlugin-3.0.0.jar` (shaded JAR with all dependencies)
+Output: `target/LandClaimPlugin-4.0.0.jar` (shaded JAR with all dependencies)
 
 ## Project Structure
 
 ```
 LandClaimPlugin/
 ├── src/main/java/org/ayosynk/landClaimPlugin/
-│   ├── commands/          — Command implementations (Cloud framework)
+│   ├── bootstrap/         — Paper PluginBootstrap (`LandClaimBootstrap`)
+│   ├── commands/          — Native Paper Brigadier command implementations
 │   ├── config/            — Okaeri config classes
 │   ├── db/                — Database layer (DAOs)
-│   ├── gui/               — Inventory GUIs
+│   ├── gui/               — Hybrid Paper Dialogs & DataComponent Chest GUIs
+│   │   ├── dialog/        — Native Paper 1.21.6+ Dialogs (`ClaimDialogs`)
 │   │   └── framework/     — Reusable GUI framework
 │   ├── hooks/             — Third-party plugin hooks
-│   ├── listeners/         — Bukkit event listeners
+│   ├── listeners/         — Paper/Bukkit event listeners
 │   ├── managers/          — Business logic managers
 │   ├── models/            — Domain models
 │   └── exceptions/        — Custom exceptions
 ├── src/main/resources/
-│   └── plugin.yml         — Bukkit plugin descriptor
+│   └── paper-plugin.yml   — Paper plugin descriptor
 ├── docs/                  — Documentation
 ├── pom.xml                — Maven build configuration
 └── README.md              — User-facing documentation
@@ -44,10 +46,9 @@ LandClaimPlugin/
 ## Dependencies
 
 | Library | Version | Purpose | Scope |
-|---------|---------|---------|-------|
-| Paper API | 1.21.4 | Server API | provided |
+|---|---|---|---|
+| Paper API | 1.21.6-R0.1-SNAPSHOT | Server API (`folia-supported`) | provided |
 | Okaeri Configs | 6.1.0-beta.1 | YAML configuration | compile |
-| Cloud (incendo) | 2.0.0-beta.10 | Command framework | compile |
 | HikariCP | 5.1.0 | Connection pooling | compile |
 | Caffeine | 3.1.8 | In-memory caching | compile |
 | Jedis | 5.1.0 | Redis client | compile |
@@ -66,7 +67,7 @@ LandClaimPlugin/
 The following packages are relocated in the shaded JAR to avoid conflicts:
 
 | Original | Shaded |
-|----------|--------|
+|---|---|
 | `org.bstats` | `org.ayosynk.landClaimPlugin.bstats` |
 | `eu.okaeri` | `org.ayosynk.landClaimPlugin.lib.okaeri` |
 | `com.zaxxer.hikari` | `org.ayosynk.landClaimPlugin.lib.hikari` |
@@ -109,9 +110,11 @@ Commands implement `LandClaimCommand`:
 ```java
 public class MyCommand implements LandClaimCommand {
     @Override
-    public void register(PaperCommandManager<Source> manager, Command.Builder<PlayerSource> claimBuilder) {
-        manager.command(claimBuilder.literal("subcommand")
-            .handler(ctx -> { /* ... */ }));
+    public void register(LiteralArgumentBuilder<CommandSourceStack> claimRoot) {
+        claimRoot.then(Commands.literal("subcommand")
+            .executes(ctx -> CommandHandler.runPlayer(ctx, null, (plugin, player) -> {
+                /* ... */
+            })));
     }
 }
 ```
@@ -194,8 +197,8 @@ The V1 architecture used individual `Claim` objects with sub-claims. V2 consolid
 ### Why Clear-and-Reinsert for saves?
 Profile saves delete all related rows and re-insert them within a transaction. This is simpler than tracking diffs and ensures consistency. The trade-off is more writes per save, which is acceptable given the profile-centric save frequency.
 
-### Why Cloud for commands?
-Cloud provides type-safe command parsing, async execution support, and a clean builder API. The custom `ExecutionCoordinator` allows per-phase thread isolation (parsing on main, execution on worker pool).
+### Why Native Paper Brigadier & Dialogs?
+Removing shaded Cloud and Chest-based input hacks (`AnvilInputGUI`) shrinks the shaded plugin JAR, registers Brigadier types and native client `Dialog` forms directly through Paper `1.21.6+`, and preserves clean Folia region scheduling via `FoliaScheduler`.
 
 ### Why Caffeine for caching?
 Caffeine provides high-performance concurrent caching with configurable expiry and size limits. It's significantly faster than alternatives for the read-heavy workload of claim lookups.

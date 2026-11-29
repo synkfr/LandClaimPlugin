@@ -47,12 +47,12 @@ Bans persist across server restarts. Use `/claim unban <player>` to remove a ban
 ## Geyser / Bedrock Players
 
 **Q: My server has Geyser/Floodgate. Do Bedrock players get a different UI?**
-A: Yes. When Geyser 2.x is installed and `general.geyserForms` is `true` in `config.yml`, Bedrock players receive native Bedrock forms instead of Java-only prompts.
+A: Yes. Java `1.21.6+` players receive native Paper `Dialog` screens, while Bedrock players automatically receive native Geyser Forms when Geyser 2.x is installed and `general.geyserForms` is `true` in `config.yml`:
 
-- Anvil text input (rename claim, owner alias, change color, title text, role name/priority) sends a `CustomForm` text field.
-- Abandon, `/unclaim all`, and `/claim ban` confirmations send a `ModalForm` dialog.
+- Text input (rename claim, owner alias, change color, title text, role name/priority) sends a `CustomForm` text field.
+- Abandon, `/unclaim all`, transfer, kick, and ban confirmations send a `ModalForm` dialog.
 
-If Geyser is missing or `general.geyserForms` is `false`, Bedrock players fall back to the chat-prompt flow.
+If Geyser forms are unavailable or `general.geyserForms` is `false`, Bedrock players fall back to the 3-row chest menu for confirmations.
 
 **Q: My Bedrock player can't see the claim boundary visualization.**
 A: `VisualizationManager` switches Bedrock players to particle visualization instead of display entities automatically because Bedrock clients do not render Java display entities reliably.

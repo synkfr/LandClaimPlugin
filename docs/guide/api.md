@@ -208,13 +208,15 @@ These are the flags you can check using `api.hasPermission()`:
     <dependency>
         <groupId>com.github.synkfr</groupId>
         <artifactId>LandClaimPlugin</artifactId>
-        <version>2.3.0</version>
+        <version>4.0.0</version>
         <scope>provided</scope>
     </dependency>
 </dependencies>
 ```
 
-### plugin.yml
+### Addon Integration (`paper-plugin.yml` / `plugin.yml` & `EconomyBridge`)
+
+External addons implementing custom economies can register an `org.ayosynk.landClaimPlugin.api.economy.EconomyBridge` implementation on Bukkit's `ServicesManager`. Because LandClaimPlugin sets `has-open-classloader: true` in `paper-plugin.yml`, legacy `plugin.yml` addons (`depend: [LandClaimPlugin]`) continue to resolve API classes cleanly.
 
 ```yaml
 depend: [LandClaimPlugin]  # Hard dependency

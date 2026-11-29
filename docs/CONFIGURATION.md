@@ -8,7 +8,7 @@ Main plugin configuration file located at `plugins/LandClaimPlugin/config.yml`. 
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| `general.configVersion` | String | `3.5.0` | Internal schema version used for one-time upgrade backups |
+| `general.configVersion` | String | `4.0.0` | Internal schema version used for one-time upgrade backups |
 | `general.language` | String | `en-US` | Locale file loaded from `locales/messages_<language>.yml` |
 | `general.bannedClaimNamesFile` | String | `banned-claim-name.txt` | File containing blocked claim name words (one word per line) |
 | `general.cooldownUnstuck` | Integer | `30` | Cooldown in seconds between `/claim unstuck` uses |
@@ -104,6 +104,16 @@ Supported map keys under `maps.` are `dynmap`, `bluemap`, `squaremap`, and `pl3x
 | `display.actionbarEnabled` | Boolean | `true` | Show territory status in the player action bar |
 | `display.actionbarUpdateInterval` | Integer | `20` | Ticks between action bar updates (`20` ticks = 1 second) |
 | `display.claimChatNotifications` | Boolean | `false` | Send claim enter and leave messages in chat by default (toggled per player with `/claim notify`) |
+| `display.titleFadeInMs` | Integer | `500` | Enter/exit title fade-in duration in milliseconds |
+| `display.titleStayMs` | Integer | `1500` | Enter/exit title stay duration in milliseconds |
+| `display.titleFadeOutMs` | Integer | `500` | Enter/exit title fade-out duration in milliseconds |
+
+### Locator Bar (`locatorBar.*`)
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `locatorBar.enabled` | Boolean | `true` | Enable per-claim Locator Bar stealth (`WAYPOINT_TRANSMIT_RANGE`) and waypoint tinting |
+| `locatorBar.colorTinting` | Boolean | `true` | Tint a player's Locator Bar waypoint with the active claim hex color while visible |
 
 ### Held Territory Map (`minimap.*`)
 
@@ -327,9 +337,10 @@ Players with ownership or `MANAGE_SETTINGS` can toggle per-claim protection opti
 |---|---|---|---|
 | PvP | `false` | `pvpToggle` | Allow or block PvP damage inside the claim |
 | Titles | `true` | `titleToggle` | Show MiniMessage titles on claim entry and leave |
-| Visibility | `DISPLAY_ENTITY` | `visibility` | Show or hide claim borders on web maps |
+| Visibility | `DISPLAY_ENTITY` | `visibility` | Switch border visualization between Display Entities and Particles |
 | TNT explosions | `false` | `tntToggle` | Allow or block TNT (`PRIMED_TNT` and TNT minecarts) explosions inside the claim while keeping creepers and other explosions blocked |
 | Mob spawning | `true` | `mobSpawningToggle` | Toggle natural, spawner, trial spawner, patrol, raid, portal, trap, and reinforcement spawns while preserving breeding and custom spawns |
+| Locator Bar privacy | `false` | Dialog toggle | Hide players inside the claim from the 1.21.6+ Locator Bar |
 
 All GUI menus under `plugins/LandClaimPlugin/menus/` support custom Bukkit materials, MiniMessage names, and lore.
 

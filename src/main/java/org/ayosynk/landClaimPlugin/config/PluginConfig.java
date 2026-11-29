@@ -35,8 +35,11 @@ public class PluginConfig extends OkaeriConfig {
     @Comment("Automatic cleanup for claims owned by inactive players.")
     public DecayConfig decay = new DecayConfig();
 
-    @Comment("Action bar and territory chat notifications.")
+    @Comment("Action bar, territory chat notifications, and title timings.")
     public DisplayConfig display = new DisplayConfig();
+
+    @Comment("Minecraft 1.21.6+ Player Locator Bar privacy and claim color tinting.")
+    public LocatorBarConfig locatorBar = new LocatorBarConfig();
 
     @Comment("In-game held 128x128 territory radar map.")
     public MinimapConfig minimap = new MinimapConfig();
@@ -55,7 +58,7 @@ public class PluginConfig extends OkaeriConfig {
 
     public static class GeneralConfig extends OkaeriConfig {
         @Comment("Internal schema version used to trigger one-time upgrade backups.")
-        public String configVersion = "3.5.0";
+        public String configVersion = "4.0.0";
 
         @Comment("Locale file to load from plugins/LandClaimPlugin/locales/messages_<language>.yml")
         public String language = "en-US";
@@ -205,6 +208,23 @@ public class PluginConfig extends OkaeriConfig {
 
         @Comment("Send territory enter/leave messages in chat by default.")
         public boolean claimChatNotifications = false;
+
+        @Comment("Title animation fade-in duration in milliseconds.")
+        public int titleFadeInMs = 500;
+
+        @Comment("Title animation stay duration in milliseconds.")
+        public int titleStayMs = 1500;
+
+        @Comment("Title animation fade-out duration in milliseconds.")
+        public int titleFadeOutMs = 500;
+    }
+
+    public static class LocatorBarConfig extends OkaeriConfig {
+        @Comment("Enable claim privacy and color tinting on the 1.21.6+ Locator Bar.")
+        public boolean enabled = true;
+
+        @Comment("Tint a player's Locator Bar icon with the claim's configured color when visible.")
+        public boolean colorTinting = true;
     }
 
     public static class VisitorSettingsConfigSection extends OkaeriConfig {

@@ -83,8 +83,8 @@ These commands respect the same permission checks as clicking the GUI buttons.
 `/claim member kick` removes a player from the member list but still allows them to enter as a visitor. `/claim ban` is a hard denial — the player cannot enter the claim at all, even as a visitor. Use ban for players who have been harassing other members.
 :::
 
-::: note Bedrock players
-Ban confirmations, abandon confirmations, unclaim-all confirmations, and AnvilInputGUI text prompts all send **native Bedrock forms** to Bedrock players when Geyser 2.x is installed, instead of the Java-only chat-prompt fallback.
+::: note Dialogs & Bedrock players
+Java clients (`1.21.6+`) receive native Paper `Dialog` screens for Claim Settings, Territory Titles, Rename & Alias, Role Setup, and destructive action confirmations (`/claim abandon`, `/unclaim all`). Bedrock players automatically receive native Geyser Forms when Geyser 2.x is installed.
 :::
 
 ## Ally Commands

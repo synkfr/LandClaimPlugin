@@ -44,6 +44,7 @@ Primary table for claim profile metadata and per-claim toggles.
 | `bonus_warp_slots` | `INT` | Default `0` | Purchased extra warp slots |
 | `tnt_enabled` | `BOOLEAN` | Default `FALSE` | Per-claim TNT explosion toggle |
 | `mob_spawning_enabled` | `BOOLEAN` | Default `TRUE` | Per-claim natural and spawner mob spawning toggle |
+| `locator_bar_private` | `BOOLEAN` | Default `FALSE` | Hide players inside the claim on the 1.21.6+ Locator Bar |
 
 ### `lc_claimed_chunks`
 
@@ -121,6 +122,8 @@ Player preference data.
 | `vis_mode` | `VARCHAR(32)` | Default `'DEFAULT'` | Preferred visualization |
 | `bonus_claim_blocks` | `INT` | Default `0` | Bonus claim limit |
 | `decay_exempt` | `BOOLEAN` | Default `FALSE` | Inactivity decay exemption toggle |
+| `last_known_name` | `VARCHAR(32)` | Nullable | Cached last seen username (`PlayerLookup`) |
+| `last_seen_at` | `BIGINT` | Default `0` | Cached last online timestamp in epoch ms |
 
 ### `lc_warps`
 

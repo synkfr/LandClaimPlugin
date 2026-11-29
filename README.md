@@ -4,11 +4,11 @@
 
 # LandClaimPlugin
 
-**Chunk-based territory protection for Paper servers.**
+**Chunk-based territory protection for Paper and Folia 1.21.6+.**
 
-Create claim profiles, protect builds and entities, configure custom roles and visitor rules, form alliances, set public or private warps, and render territories on your server web map or held radar map.
+Create claim profiles, protect builds and modern entities, manage settings with native Paper Dialogs, integrate with the Player Locator Bar, and render territories on your web map or held radar map.
 
-[![Paper](https://img.shields.io/badge/Paper-26.2+-blue?style=flat-square)](https://papermc.io/)
+[![Paper](https://img.shields.io/badge/Paper%20%2F%20Folia-1.21.6+-blue?style=flat-square)](https://papermc.io/)
 [![Java](https://img.shields.io/badge/Java-25+-ED8B00?style=flat-square&logo=openjdk&logoColor=white)](https://www.oracle.com/java/)
 [![Modrinth](https://img.shields.io/badge/Modrinth-LandClaimPlugin-00AF5C?style=flat-square&logo=modrinth&logoColor=white)](https://modrinth.com/plugin/landclaimplugin)
 [![Version](https://img.shields.io/github/v/release/synkfr/LandClaimPlugin?style=flat-square&color=40ae24&label=Version)](https://github.com/synkfr/LandClaimPlugin/releases)
@@ -38,8 +38,8 @@ Create claim profiles, protect builds and entities, configure custom roles and v
 - **Public and private warps.** Create named claim warps, publish bases to `/claim publicwarps`, and handle duplicate warp names through a disambiguation menu.
 
 ### Protection and toggles
-- **Per-claim toggles.** Control claim PvP (`/claim pvp <on/off> [seconds]`), TNT explosions, natural and spawner mob spawning, and enter/leave titles directly inside `/claim menu settings`.
-- **World and explosion safety.** Block pistons crossing claim borders, creepers, enderman griefing, vehicle theft, item drops/pickups, and configured commands inside claims.
+- **Per-claim toggles.** Control claim PvP (`/claim pvp <on/off> [seconds]`), TNT explosions, mob spawning, Locator Bar privacy/tinting, borders, and enter/leave titles in `/claim menu settings`.
+- **1.21.6–1.21.11+ world safety.** Block pistons crossing claim borders, creepers, Wind Charge block triggers, Happy Ghast mounting/harness changes, Copper Golem cross-border sorting (`1.21.9+`), sign editing, vehicle theft, item pickups, and namespace-prefixed commands.
 - **Wilderness protection.** Optional `wildernessProtection.enabled` mode denies build and interaction flags outside claims while letting players fight mobs or travel freely unless locked down further.
 - **Combat tag bypass and auto-decay.** Prevents combat-tagged players from hiding behind claim PvP protection and optionally unclaims land from long-inactive players with VIP/staff exemptions.
 
@@ -55,10 +55,10 @@ Create claim profiles, protect builds and entities, configure custom roles and v
 
 1. Download the release JAR from [GitHub Releases](https://github.com/synkfr/LandClaimPlugin/releases) or [Modrinth](https://modrinth.com/plugin/landclaimplugin).
 2. Place `LandClaimPlugin.jar` into your server `plugins/` folder.
-3. Restart your server (requires Paper 26.2+ or Folia on Java 25+).
+3. Restart your server (requires Paper or Folia 1.21.6+ on Java 25+).
 4. Edit `plugins/LandClaimPlugin/config.yml`, `plugins/LandClaimPlugin/locales/messages_en-US.yml`, and menus under `plugins/LandClaimPlugin/menus/`, then run `/claim admin reload`.
 
-Upgrading from 3.4.0 automatically backs up existing files to `config.yml.bk`, `locales/<message>.yml.bk`, and `menus/<menu>.yml.bk` before migrating YAML layouts and generating refreshed 3.5.0 menu defaults.
+Upgrading from 3.4.0 automatically backs up existing files to `config.yml.bk`, `locales/<message>.yml.bk`, and `menus/<menu>.yml.bk` before migrating YAML layouts and generating refreshed 4.0.0 menu defaults.
 
 ## Commands
 

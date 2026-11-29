@@ -59,9 +59,10 @@ public class ClaimSettingsConfig extends OkaeriConfig {
     @Comment("Visibility Button")
     public ItemConfig visibility = new ItemConfig(
             "ECHO_SHARD",
-            "<color:#FFFFFF>Map Visibility",
+            "<color:#FFFFFF>Border Display",
             List.of(
-                    "<color:#A0A0A0>Toggle visibility on web maps."));
+                    "<color:#A0A0A0>Switch claim borders between",
+                    "<color:#A0A0A0>Display Entities and Particles."));
 
     @Comment("Title Toggle Button")
     public ItemConfig titleToggle = new ItemConfig(

@@ -2,31 +2,38 @@
 
 All notable changes to LandClaimPlugin are documented in this file.
 
-## [3.5.0] - 2026-11-28
+## [4.0.0] - 2026-11-28
 
 ### Added
-- **Per-claim TNT explosion toggle** (`tnt_enabled`, default `false`) in Claim Settings (`/claim menu settings`), letting claim owners and managers with `MANAGE_SETTINGS` allow TNT explosions inside their claim while keeping other explosions blocked.
-- **Per-claim mob spawning toggle** (`mob_spawning_enabled`, default `true`) in Claim Settings, blocking natural, spawner, trial spawner, patrol, raid, portal, trap, and reinforcement creature spawns when disabled while keeping breeding and custom spawns intact.
-- **Automatic `.bk` upgrade backups.** Upgrading from `3.4.0` creates `config.yml.bk`, `locales/<message>.yml.bk`, and `menus/<menu>.yml.bk` before migrating `config.yml` and `locales/*.yml` to grouped sections and writing refreshed `3.5.0` menu layouts.
-- **Configurable economy, admin, and GUI locale keys.** Moved remaining UI text (GUI prompts, skull titles, role labels, warp cards, economy messages, minimap zoom labels, admin inspection lists, and Modrinth update notices) into `MessagesConfig`.
+- **Paper & Folia 1.21.6+ Platform Upgrade (`paper-plugin.yml` & Bootstrapper):**
+  - Replaced legacy Bukkit `plugin.yml` and shaded Cloud (`org.incendo.cloud`) with native `paper-plugin.yml` (`api-version: "1.21.6"`, `folia-supported: true`, `has-open-classloader: true`) and `LandClaimBootstrap` registering `/claim` and `/unclaim` via Paper's `LifecycleEvents.COMMANDS` Brigadier API.
+  - Added `EconomyBridge` service interface (`ServicesManager`) for future economy addons while preserving reflection fallback compatibility with legacy `LandClaimPlugin-Economy` 3.4.0.
+- **Native Paper `Dialog` Screens (`ClaimDialogs`):**
+  - Added native `1.21.6+` Paper `Dialog` UIs for Claim Settings, Territory Titles, Rename & Owner Alias, Role Setup, single-line text prompts, and confirmations (including `/claim abandon`, `/unclaim all`, ban, kick, transfer, and sell active profile) while routing Bedrock clients cleanly through Geyser forms.
+- **Minecraft 1.21.6+ Player Locator Bar Integration (`LocatorBarManager`):**
+  - Added `locator_bar_private` claim setting (`locatorBar` config section) to hide players inside privacy-enabled claims via `Attribute.WAYPOINT_TRANSMIT_RANGE` transient stealth modifiers, plus optional claim-hex waypoint color tinting via `LivingEntity#setWaypointColor`.
+- **1.21.6–1.21.11+ Gameplay & Grief Protections:**
+  - Protected `HappyGhast` mounting and harness equipment, `EntityMountEvent` checks, `PlayerShearEntityEvent`, `PlayerOpenSignEvent` (`MODIFY_SIGNS`), Wind Charge `ExplosionResult.TRIGGER_BLOCK` gating, `TNTPrimed` and `AreaEffectCloud` shooter attribution, and namespace-prefixed blocked commands (`/essentials:sethome`).
+  - Added zero-snapshot `Block.getState(false)` checks and `DECORATED_POT`, `CHISELED_BOOKSHELF`, `JUKEBOX`, `CRAFTER`, `RESPAWN_ANCHOR`, `LODESTONE`, `VAULT`, `TRIAL_SPAWNER`, and `CREAKING_HEART` mappings in `BlockPermissionResolver`.
+  - Added runtime-guarded `CopperGolemProtectionListener` (`ItemTransportingEntityValidateTargetEvent`) plus runtime tag checks for `wooden_shelves`, `copper_chests`, and `copper_golem_statues` on Paper `1.21.9+` while compiling cleanly against `1.21.6+`.
+- **Identity Cache & Database Columns (`PlayerLookup`):**
+  - Added `PlayerLookup` plus `last_known_name` and `last_seen_at` columns in `lc_players`, eliminating synchronous `Bukkit.getOfflinePlayers()` disk scans across tab-completion, GUIs, warps, web map hooks, and inactivity decay checks.
+- **Per-claim TNT & Mob Spawning Toggles:**
+  - Added `tnt_enabled` (`false`) and `mob_spawning_enabled` (`true`) per-claim toggles in `/claim menu settings` (natural, spawner, trial spawner, patrol, raid, portal, trap, and reinforcement spawns).
+- **Automatic `.bk` Upgrade Backups & Configurable Title Timings:**
+  - Upgrading from `3.4.0` automatically creates `config.yml.bk`, `locales/<message>.yml.bk`, and `menus/<menu>.yml.bk` before migrating flat keys into grouped YAML sections (`configVersion: "4.0.0"`), and exposes configurable `display.titleFadeInMs`, `titleStayMs`, and `titleFadeOutMs`.
 
 ### Changed
-- **Grouped `config.yml` and `locales/messages_<lang>.yml` schemas.** Organized `PluginConfig` into 14 domain sections (`general`, `claiming`, `limits`, `permissions`, `pvp`, `visitorSettings`, `wildernessProtection`, `decay`, `display`, `minimap`, `maps`, `database`, `redis`, `updateChecker`), renamed `useSeparatePremission` to `permissions.useSeparatePermission` with compatibility aliasing, moved chat `prefix` into locale files, and styled `MessagesConfig`, action bars, claim enter/leave titles, and subtitles with the unified minimal hex palette (`#00E262`, `#E20000`, `#E2B700`, `#A0A0A0`, `#FFFFFF`, `#1F1F1F`) rendered as native Adventure Components.
-- **GUI performance and dark-frame visual revamp.** Added prototype `ItemStack` and `Material` caching in `GuiHelper`, Paper `PlayerProfile` skull helpers (`Bukkit.createProfile`) to avoid synchronous usercache lookups, unified `buildToggleFlagItem` across all flag editors, removed redundant async-to-sync round-trips on in-memory menus, updated paginated menus with 5-row bordered frames and centered empty indicators, and standardized `#1F1F1F` window headers with `BLACK_STAINED_GLASS_PANE` borders across all 23 menu configs.
+- **Direct Paper / Folia Region Schedulers:** Rewrote `FoliaScheduler` without reflection around `GlobalRegionScheduler`, `RegionScheduler`, `EntityScheduler`, and `AsyncScheduler`, and replaced blocking `Thread.sleep` reconnect loops in `RedisManager` with async scheduled retries.
+- **Modern `DataComponentTypes` GUIs & Minimap:** Migrated `GuiHelper` and `MinimapManager` off legacy `ItemMeta`, `SkullMeta`, and `MapMeta` to `DataComponentTypes` (`CUSTOM_NAME`, `LORE`, `ENCHANTMENT_GLINT_OVERRIDE`, `TOOLTIP_DISPLAY`, `PROFILE` via `ResolvableProfile`, and `MAP_ID`), with cached item prototypes, tooltip-free border fillers, `ClaimCommand.teleportWarpSafely` async chunk preloading, O(1) `profileByIdMap` lookup in `ClaimManager`, and cached `Color` decoding in `TerritoryMapRenderer`.
+- **Grouped `config.yml` & Palette Refresh:** Organized `PluginConfig` and `MessagesConfig` with the minimal palette (`#00E262`, `#E20000`, `#E2B700`, `#A0A0A0`, `#FFFFFF`, `#1F1F1F`) rendered as Adventure Components.
 
 ### Fixed
-- **Display entity visualization leaks, distant chunk loading, and translucent terrain x-ray.** Canceled stale async visualization tasks when toggling modes or turning visualization `off`, tracked and removed entities per Folia region, culled `display_entities` spawns to loaded chunks within 64 blocks of the player so distant unloaded chunks never get forced loaded, and replaced full-height stained-glass sheets with an opaque `*_CONCRETE` wireframe of vertical corner pillars and 4-block-spaced horizontal rails so water, ice, glass, and portals behind claim borders remain visible.
-- **Multi-profile ally permission resolution, action bar ownership, and claim reset names.** Fixed `PermissionResolver` skipping ally member checks when a player also owns an unallied profile, fixed action bar ownership detection for secondary profiles, and fixed `RenameClaimGUI` resetting claim names using `profile.getOwnerId()` instead of `profile.getProfileId()`.
-- **Cross-border piston pushes and unstuck cooldowns.** Blocked pistons extending blocks or heads from inside claims outward across claim borders in `PistonProtectionListener`, enforced `general.cooldownUnstuck` in `UnstuckCommand`, and matched `MemberManagementGUI` invite limit checks with `/claim member invite`.
-- **GUI click cleanup and broken material/key lookups.** Cleared stale `PaginatedGui` slot click handlers when turning to shorter pages, fixed `"BED"` (`RED_BED` / `OAK_DOOR`) material fallback in `PlayerControlPanelConfig`, fixed `"gui.member-kicked"` and `"gui.already-banned"` key lookups in `PlayerControlPanelGUI`, and resolved `"no-permission"` and `"no-pending-invite"` locale keys.
-- **`CoOwner` default role flags.** Replaced deprecated V1 flag names with active V2 permission flags (`DAMAGE_ANIMALS`, `BREED_ANIMALS`, `RIDE_VEHICLES`, `MODIFY_ARMOR_STANDS`, `CLAIM_LAND`, and kin).
-- **PvP state across restarts.** `SQLProfileDao.getAllProfiles()` now shares full row hydration with `getProfile()`, restoring `pvp_enabled` and `pvp_timer_end` on startup.
-- **Multi-profile command and minimap resolution.** Updated `/claim member kick`, `/claim trust`, `/claim ally`, and held Territory Map rendering to target `getActiveProfile(player)` and key membership caches by `profile.getProfileId()`.
-- **Animal interaction protection.** Routed `MOUNT_ANIMALS`, `BREED_ANIMALS`, and `FEED_ANIMALS` through `EntityProtectionListener` claim and wilderness checks with `landclaim.admin` bypass support.
-- **API and resource hygiene.** Switched `WarpManager.getWarpLimit()` to scan `landclaim.warps.limit.<n>` effective permissions directly, migrated `ClaimDecayManager` to `OfflinePlayer.getLastSeen()`, and wrapped `UpdateManager`'s `HttpClient` in try-with-resources.
+- **Display Entity Leaks, Chunk Loads & Translucent Terrain X-Ray:** Replaced stained-glass sheets in `VisualizationManager` with opaque `*_CONCRETE` corner wireframes and 4-block horizontal rails so water, ice, glass, and portals remain visible, culled spawns to loaded chunks within 64 blocks, and canceled stale tasks per region.
+- **Multi-Profile, Pistons, Warps, Role Renames & Listeners:** Fixed `PermissionResolver` ally checks, action bar ownership, `RenameClaimGUI` reset names, cross-border pistons, `UnstuckCommand` cooldowns, `PaginatedGui` stale slot clicks, role map re-keying on rename, `SQLProfileDao.getAllProfiles()` full row hydration, and `CoOwner` V2 default flags.
 
 ### Removed
-- Dead internal helpers in `EventListener`, `ClaimCommand`, and `AdminCommand`, 27 unused legacy message keys, and stale scratch planning files under `tasks/`.
+- Removed Bukkit `plugin.yml`, shaded Cloud command framework dependency, legacy `AnvilInputGUI` and `ConfirmationGUI`, unused reflective scheduler code, and dead legacy helpers.
 
 ## [3.4.0] - 2026-10-06
 
