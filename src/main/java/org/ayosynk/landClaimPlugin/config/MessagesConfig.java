@@ -277,6 +277,7 @@ public class MessagesConfig extends OkaeriConfig {
         public String boughtWarpSlot = "<color:#00E262>Purchased warp slot <color:#A0A0A0>(Bonus <color:#FFFFFF><total><color:#A0A0A0>).";
         public String sellCancelled = "<color:#A0A0A0>Marketplace listing cancelled.";
         public String sellError = "<color:#E20000>Failed to list claim profile.";
+        public String claimLocked = "<color:#E20000>Unlist or cancel this claim's market/auction listing first.";
     }
 
     public static class AdminMessages extends OkaeriConfig {

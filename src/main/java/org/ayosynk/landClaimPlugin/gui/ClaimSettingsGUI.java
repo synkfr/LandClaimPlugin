@@ -141,6 +141,9 @@ public class ClaimSettingsGUI {
                                 config.abandonAll.lore, profile, player, ownerName, claimName, (p, e) -> {
                                         ClaimDialogs.confirm(plugin, p, cm.getRawTemplate("gui.confirm-abandon-all"),
                                                 cm.getRawTemplate("bedrock.geyser-abandon-content"), () -> {
+                                                if (plugin.getClaimManager().isClaimLocked(p, profile)) {
+                                                    return;
+                                                }
                                                 int chunksDeleted = plugin.getClaimManager().abandonProfile(profile.getProfileId());
                                                 p.sendMessage(cm.getMessage("profile-abandoned", "<chunks>", String.valueOf(chunksDeleted)));
                                                 plugin.getHookManager().refreshMapHooks();

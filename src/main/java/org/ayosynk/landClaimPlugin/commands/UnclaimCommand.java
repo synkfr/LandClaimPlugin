@@ -84,6 +84,9 @@ public final class UnclaimCommand {
             player.sendMessage(cm.getMessage("not-owner"));
             return;
         }
+        if (claimManager.isClaimLocked(player, profile)) {
+            return;
+        }
         int chunks = claimManager.abandonProfile(profile.getProfileId());
         player.sendMessage(cm.getMessage("profile-abandoned", "<chunks>", String.valueOf(chunks)));
         plugin.getVisualizationManager().invalidateCache(profile.getProfileId());
@@ -107,7 +110,11 @@ public final class UnclaimCommand {
                 player.sendMessage(cm.getMessage("not-owner"));
                 return;
             }
-            if (claimManager.unclaimChunk(chunk)) {
+            if (claimManager.isClaimLocked(player, profile)) {
+                return;
+            }
+            if (claimManager.unclaimChunk(chunk, player.getUniqueId(),
+                    org.ayosynk.landClaimPlugin.api.event.ClaimDeleteEvent.DeleteReason.PLAYER_ABANDON)) {
                 int count = profile.getOwnedChunks().size();
                 int limit = claimManager.getClaimLimit(player);
                 player.sendMessage(cm.getMessage("chunk-unclaimed",

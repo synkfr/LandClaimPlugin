@@ -33,6 +33,9 @@ public class AbandonCommand implements LandClaimCommand {
             player.sendMessage(configManager.getMessage("not-owner"));
             return;
         }
+        if (plugin.getClaimManager().isClaimLocked(player, profile)) {
+            return;
+        }
         ClaimDialogs.confirm(
                 plugin,
                 player,
@@ -46,6 +49,9 @@ public class AbandonCommand implements LandClaimCommand {
         UUID playerId = player.getUniqueId();
         if (!profile.isOwner(playerId)) {
             player.sendMessage(plugin.getConfigManager().getMessage("not-owner"));
+            return;
+        }
+        if (plugin.getClaimManager().isClaimLocked(player, profile)) {
             return;
         }
         int chunksDeleted = plugin.getClaimManager().abandonProfile(profile.getProfileId());

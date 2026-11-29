@@ -645,6 +645,9 @@ public class ClaimManager {
             player.sendMessage(configManager.getMessage("not-owner"));
             return 0;
         }
+        if (isClaimLocked(player, profile)) {
+            return 0;
+        }
 
         String worldName = centerChunk.getWorld().getName();
         int centerX = centerChunk.getX();
@@ -692,9 +695,35 @@ public class ClaimManager {
     }
 
     /**
+     * Checks whether {@code profile} is locked by an active market listing or auction
+     * for non-admin players and sends the lock error if so.
+     */
+    public boolean isClaimLocked(Player actor, ClaimProfile profile) {
+        if (profile == null) return false;
+        if (actor != null && actor.hasPermission("landclaim.admin")) return false;
+        org.ayosynk.landClaimPlugin.api.economy.EconomyBridge eco =
+                Bukkit.getServicesManager().load(org.ayosynk.landClaimPlugin.api.economy.EconomyBridge.class);
+        if (eco != null && eco.isClaimLocked(profile.getProfileId())) {
+            if (actor != null) {
+                actor.sendMessage(configManager.getMessage("economy.claim-locked"));
+            }
+            return true;
+        }
+        return false;
+    }
+
+    /**
      * Unclaim a single chunk from its owning profile.
      */
     public boolean unclaimChunk(Chunk chunk) {
+        return unclaimChunk(chunk, null, org.ayosynk.landClaimPlugin.api.event.ClaimDeleteEvent.DeleteReason.PLAYER_ABANDON);
+    }
+
+    /**
+     * Unclaim a single chunk from its owning profile with explicit actor and delete reason.
+     */
+    public boolean unclaimChunk(Chunk chunk, UUID deleterId,
+                                org.ayosynk.landClaimPlugin.api.event.ClaimDeleteEvent.DeleteReason reason) {
         ChunkPosition pos = new ChunkPosition(chunk);
         ClaimProfile profile = getProfileAt(pos);
         if (profile == null)
@@ -709,7 +738,8 @@ public class ClaimManager {
         saveAndSync(profile);
 
         // Fire ClaimDeleteEvent
-        org.ayosynk.landClaimPlugin.api.event.ClaimDeleteEvent deleteEvent = new org.ayosynk.landClaimPlugin.api.event.ClaimDeleteEvent(profile, pos, null, org.ayosynk.landClaimPlugin.api.event.ClaimDeleteEvent.DeleteReason.PLAYER_ABANDON);
+        org.ayosynk.landClaimPlugin.api.event.ClaimDeleteEvent deleteEvent =
+                new org.ayosynk.landClaimPlugin.api.event.ClaimDeleteEvent(profile, pos, deleterId, reason);
         Bukkit.getPluginManager().callEvent(deleteEvent);
 
         plugin.getVisualizationManager().invalidateCache(owner);
@@ -909,11 +939,7 @@ public class ClaimManager {
      * @return the number of chunks that were unclaimed (0 if profile not found)
      */
     public int unclaimAllById(UUID profileId) {
-        ClaimProfile profile = getProfileById(profileId);
-        if (profile == null) return 0;
-        int count = profile.getOwnedChunks().size();
-        abandonProfile(profile.getOwnerId());
-        return count;
+        return deleteProfile(profileId, org.ayosynk.landClaimPlugin.api.event.ClaimDeleteEvent.DeleteReason.SYSTEM);
     }
 
     // ========== Internal helpers ==========

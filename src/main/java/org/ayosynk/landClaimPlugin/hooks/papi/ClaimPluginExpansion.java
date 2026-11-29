@@ -2,11 +2,11 @@ package org.ayosynk.landClaimPlugin.hooks.papi;
 
 import me.clip.placeholderapi.expansion.PlaceholderExpansion;
 import org.ayosynk.landClaimPlugin.LandClaimPlugin;
+import org.ayosynk.landClaimPlugin.api.economy.EconomyBridge;
 import org.ayosynk.landClaimPlugin.models.ClaimProfile;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
-import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -18,6 +18,10 @@ public class ClaimPluginExpansion extends PlaceholderExpansion {
 
     public ClaimPluginExpansion(LandClaimPlugin plugin) {
         this.plugin = plugin;
+    }
+
+    private @Nullable EconomyBridge economy() {
+        return Bukkit.getServicesManager().load(EconomyBridge.class);
     }
 
     @Override
@@ -59,30 +63,8 @@ public class ClaimPluginExpansion extends PlaceholderExpansion {
         }
 
         if (params.equalsIgnoreCase("cost_next_claim")) {
-            try {
-                Plugin ecoPlugin = Bukkit.getPluginManager().getPlugin("LandClaimPlugin-Economy");
-                if (ecoPlugin != null && ecoPlugin.isEnabled()) {
-                    Object config = ecoPlugin.getClass().getMethod("getEconomyConfig").invoke(ecoPlugin);
-                    Object claimCostFeature = config.getClass().getField("claimCost").get(config);
-                    boolean claimCostEnabled = (boolean) claimCostFeature.getClass().getField("enabled").get(claimCostFeature);
-                    if (claimCostEnabled) {
-                        double cost;
-                        boolean firstClaimFree = (boolean) config.getClass().getField("firstClaimFree").get(config);
-                        int totalChunks = plugin.getClaimManager().getTotalClaimedChunks(playerId);
-                        if (firstClaimFree && totalChunks == 0) {
-                            cost = 0;
-                        } else {
-                            boolean canCreate = plugin.getClaimManager().canCreateProfile(playerId);
-                            double firstChunkCost = (double) config.getClass().getField("firstChunkCost").get(config);
-                            double perChunkCost = (double) config.getClass().getField("perChunkCost").get(config);
-                            cost = !canCreate ? firstChunkCost : perChunkCost;
-                        }
-                        Class<?> ecoHookClass = Class.forName("org.ayosynk.landclaimeconomy.util.EconomyHook");
-                        return (String) ecoHookClass.getMethod("format", double.class).invoke(null, cost);
-                    }
-                }
-            } catch (Exception ignored) {}
-            return "$0.00";
+            EconomyBridge eco = economy();
+            return eco != null ? eco.getNextClaimCostFormatted(playerId) : "$0.00";
         }
 
         // 2. Roles
@@ -118,16 +100,8 @@ public class ClaimPluginExpansion extends PlaceholderExpansion {
         }
 
         if (params.equalsIgnoreCase("cost_next_role_slot")) {
-            try {
-                Plugin ecoPlugin = Bukkit.getPluginManager().getPlugin("LandClaimPlugin-Economy");
-                if (ecoPlugin != null && ecoPlugin.isEnabled()) {
-                    Object config = ecoPlugin.getClass().getMethod("getEconomyConfig").invoke(ecoPlugin);
-                    double cost = (double) config.getClass().getField("roleSlotCost").get(config);
-                    Class<?> ecoHookClass = Class.forName("org.ayosynk.landclaimeconomy.util.EconomyHook");
-                    return (String) ecoHookClass.getMethod("format", double.class).invoke(null, cost);
-                }
-            } catch (Exception ignored) {}
-            return "$0.00";
+            EconomyBridge eco = economy();
+            return (eco != null && eco.isLimitPurchasesEnabled()) ? eco.format(eco.getRoleSlotCost()) : "$0.00";
         }
 
         // 3. Members
@@ -152,16 +126,8 @@ public class ClaimPluginExpansion extends PlaceholderExpansion {
         }
 
         if (params.equalsIgnoreCase("cost_next_member_slot")) {
-            try {
-                Plugin ecoPlugin = Bukkit.getPluginManager().getPlugin("LandClaimPlugin-Economy");
-                if (ecoPlugin != null && ecoPlugin.isEnabled()) {
-                    Object config = ecoPlugin.getClass().getMethod("getEconomyConfig").invoke(ecoPlugin);
-                    double cost = (double) config.getClass().getField("memberSlotCost").get(config);
-                    Class<?> ecoHookClass = Class.forName("org.ayosynk.landclaimeconomy.util.EconomyHook");
-                    return (String) ecoHookClass.getMethod("format", double.class).invoke(null, cost);
-                }
-            } catch (Exception ignored) {}
-            return "$0.00";
+            EconomyBridge eco = economy();
+            return (eco != null && eco.isLimitPurchasesEnabled()) ? eco.format(eco.getMemberSlotCost()) : "$0.00";
         }
 
         // 4. Warps
@@ -177,16 +143,8 @@ public class ClaimPluginExpansion extends PlaceholderExpansion {
         }
 
         if (params.equalsIgnoreCase("cost_next_warp_slot")) {
-            try {
-                Plugin ecoPlugin = Bukkit.getPluginManager().getPlugin("LandClaimPlugin-Economy");
-                if (ecoPlugin != null && ecoPlugin.isEnabled()) {
-                    Object config = ecoPlugin.getClass().getMethod("getEconomyConfig").invoke(ecoPlugin);
-                    double cost = (double) config.getClass().getField("warpSlotCost").get(config);
-                    Class<?> ecoHookClass = Class.forName("org.ayosynk.landclaimeconomy.util.EconomyHook");
-                    return (String) ecoHookClass.getMethod("format", double.class).invoke(null, cost);
-                }
-            } catch (Exception ignored) {}
-            return "$0.00";
+            EconomyBridge eco = economy();
+            return (eco != null && eco.isLimitPurchasesEnabled()) ? eco.format(eco.getWarpSlotCost()) : "$0.00";
         }
 
         return null;

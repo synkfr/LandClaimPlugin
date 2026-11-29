@@ -309,6 +309,9 @@ public final class ClaimDialogs {
                             cm.getRawTemplate("gui.confirm-abandon-all"),
                             cm.getRawTemplate("bedrock.geyser-abandon-content"),
                             () -> {
+                                if (plugin.getClaimManager().isClaimLocked(player, profile)) {
+                                    return;
+                                }
                                 int chunks = plugin.getClaimManager().abandonProfile(profile.getProfileId());
                                 player.sendMessage(cm.getMessage("profile-abandoned", "<chunks>", String.valueOf(chunks)));
                                 plugin.getVisualizationManager().invalidateCache(profile.getProfileId());

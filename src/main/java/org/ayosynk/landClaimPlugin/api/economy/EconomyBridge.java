@@ -42,4 +42,18 @@ public interface EconomyBridge {
      * List a claim profile on the economy addon's marketplace.
      */
     boolean listProfileForSale(Player seller, ClaimProfile profile, double price);
+
+    /**
+     * Format the cost of {@code playerId}'s next chunk claim for placeholders.
+     */
+    default String getNextClaimCostFormatted(java.util.UUID playerId) {
+        return format(0.0);
+    }
+
+    /**
+     * Returns true when {@code profileId} is locked by an active market listing or auction.
+     */
+    default boolean isClaimLocked(java.util.UUID profileId) {
+        return false;
+    }
 }

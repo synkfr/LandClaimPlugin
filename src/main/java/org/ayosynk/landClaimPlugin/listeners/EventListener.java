@@ -265,7 +265,8 @@ public class EventListener implements Listener {
             ChunkPosition toPos = new ChunkPosition(toChunk);
             ClaimProfile activeProfile = claimManager.getActiveProfile(player);
             if (activeProfile != null && activeProfile.getOwnedChunks().contains(toPos) && activeProfile.isOwner(playerId)) {
-                if (claimManager.unclaimChunk(toChunk)) {
+                if (!claimManager.isClaimLocked(player, activeProfile) && claimManager.unclaimChunk(toChunk, playerId,
+                        org.ayosynk.landClaimPlugin.api.event.ClaimDeleteEvent.DeleteReason.PLAYER_ABANDON)) {
                     int count = activeProfile.getOwnedChunks().size();
                     int limit = claimManager.getClaimLimit(player);
                     player.sendMessage(configManager.getMessage("chunk-unclaimed",

@@ -210,7 +210,8 @@ public class LandClaimAPIImpl implements LandClaimAPI {
         }
 
         ChunkPosition pos = new ChunkPosition(location.getChunk());
-        return getClaimManager().unclaimChunk(location.getChunk());
+        return getClaimManager().unclaimChunk(location.getChunk(), player.getUniqueId(),
+                org.ayosynk.landClaimPlugin.api.event.ClaimDeleteEvent.DeleteReason.ADMIN_UNCLAIM);
     }
 
     @Override

@@ -521,7 +521,8 @@ public class AdminCommand implements LandClaimCommand {
                 player.sendMessage(plugin.getConfigManager().getMessage("not-in-claim"));
                 return;
             }
-            if (plugin.getClaimManager().unclaimChunk(chunk)) {
+            if (plugin.getClaimManager().unclaimChunk(chunk, player.getUniqueId(),
+                    org.ayosynk.landClaimPlugin.api.event.ClaimDeleteEvent.DeleteReason.ADMIN_UNCLAIM)) {
                 player.sendMessage(plugin.getConfigManager().getMessage("admin-bypassed-unclaim"));
             }
         });
