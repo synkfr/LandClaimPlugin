@@ -23,6 +23,7 @@ export default defineConfig({
       { text: 'Guide', link: '/guide/installation' },
       { text: 'Commands', link: '/guide/commands' },
       { text: 'Config', link: '/CONFIGURATION' },
+      { text: 'Economy', link: '/guide/economy' },
       { text: 'Integrations', link: '/guide/integrations' },
       { text: 'API', link: '/guide/api' },
       { text: 'FAQ', link: '/FAQ' }
@@ -36,6 +37,7 @@ export default defineConfig({
             { text: 'Installation', link: '/guide/installation' },
             { text: 'Commands and permissions', link: '/guide/commands' },
             { text: 'Placeholders', link: '/guide/placeholders' },
+            { text: 'Economy addon', link: '/guide/economy' },
             { text: 'Integrations', link: '/guide/integrations' },
             { text: 'Configuration', link: '/CONFIGURATION' },
             { text: 'FAQ', link: '/FAQ' }

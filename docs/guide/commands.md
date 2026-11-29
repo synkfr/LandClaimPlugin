@@ -23,11 +23,11 @@ All commands use `/claim` (alias: `/c`) as the base.
 | `/claim unstuck` | Safely teleport to the nearest wilderness block |
 | `/claim abandon` | Delete your entire active claim profile and all its chunks |
 | `/claim pvp <on/off> [time]` | Toggle PvP in the claim, with optional duration in seconds |
-| `/claim buy claim [amount]` | Buy extra claim blocks |
+| `/claim buy claim [amount]` | Buy extra claim blocks (via EconomyBridge / [Economy Addon](/guide/economy)) |
 | `/claim buy role` | Buy an additional custom role slot for your active profile |
 | `/claim buy member` | Buy an additional member slot for your active profile |
 | `/claim buy warp` | Buy an additional warp slot for your active profile |
-| `/claim sell <profile> <price>` | List a claim profile on the server-wide marketplace |
+| `/claim sell <profile> <price>` | List a claim profile on the marketplace ([Economy Addon](/guide/economy)) |
 | `/unclaim` | Unclaim the chunk you're standing in |
 | `/unclaim auto` | Toggle auto-unclaim mode (unclaim your owned chunks as you walk) |
 | `/unclaim radius <1-5>` | Unclaim all your owned chunks in a square radius (e.g. `1` = 3×3, `2` = 5×5) |

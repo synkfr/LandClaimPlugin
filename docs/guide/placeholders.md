@@ -76,7 +76,7 @@ All internal placeholders support both bracket styles interchangeably in configu
 
 ## 3. Claim Limits, Slots and Economy (Global)
 
-These placeholders return data about claim limits, custom roles, members, warps, and the cost of buying additional slots.
+These placeholders return claim limits, custom roles, members, warps, and costs queried directly from `EconomyBridge`.
 
 **Identifier:** `claimplugin`
 
@@ -84,7 +84,7 @@ These placeholders return data about claim limits, custom roles, members, warps,
 | :--- | :--- |
 | `%claimplugin_claims_current%` | Number of chunks claimed by the player |
 | `%claimplugin_claims_max%` | Maximum chunk limit for the player |
-| `%claimplugin_cost_next_claim%` | Cost of the next chunk |
+| `%claimplugin_cost_next_claim%` | Formatted cost of the next chunk (`FIXED`, `DOUBLED`, `PERCENTAGE`, first free, and daily cap aware) |
 | `%claimplugin_roles_current%` | Number of custom roles in active profile |
 | `%claimplugin_roles_max%` | Maximum custom roles limit for active profile |
 | `%claimplugin_cost_next_role_slot%` | Cost to buy an additional custom role slot |
@@ -94,3 +94,21 @@ These placeholders return data about claim limits, custom roles, members, warps,
 | `%claimplugin_warps_current%` | Number of warps in active profile |
 | `%claimplugin_warps_max%` | Maximum warps limit for active profile |
 | `%claimplugin_cost_next_warp_slot%` | Cost to buy an additional warp slot |
+
+---
+
+## 4. Economy Addon Placeholders (`LandClaimPlugin-Economy 4.0.0`)
+
+Registered automatically when [LandClaimPlugin-Economy](/guide/economy) and PlaceholderAPI are installed.
+
+**Identifier:** `landclaimeco`
+
+| Placeholder | Description |
+| :--- | :--- |
+| `%landclaimeco_tax_owed%` | Formatted overdue upkeep tax across all owned claims |
+| `%landclaimeco_tax_unpaid_days%` | Highest unpaid tax day count across owned claims |
+| `%landclaimeco_tax_rate%` | Formatted daily upkeep rate per chunk |
+| `%landclaimeco_daily_spent%` | Formatted claim spend inside the active 24-hour cap window |
+| `%landclaimeco_daily_remaining%` | Remaining claim spend allowance before hitting daily cap (`Unlimited` if uncapped) |
+| `%landclaimeco_market_count%` | Number of active marketplace claim listings |
+| `%landclaimeco_auction_count%` | Number of active timed claim auctions |

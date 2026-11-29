@@ -214,14 +214,17 @@ These are the flags you can check using `api.hasPermission()`:
 </dependencies>
 ```
 
-### Addon Integration (`paper-plugin.yml` / `plugin.yml` & `EconomyBridge`)
+### Addon Integration (`paper-plugin.yml` & `EconomyBridge`)
 
-External addons implementing custom economies can register an `org.ayosynk.landClaimPlugin.api.economy.EconomyBridge` implementation on Bukkit's `ServicesManager`. Because LandClaimPlugin sets `has-open-classloader: true` in `paper-plugin.yml`, legacy `plugin.yml` addons (`depend: [LandClaimPlugin]`) continue to resolve API classes cleanly.
+External addons implementing custom economies register an `org.ayosynk.landClaimPlugin.api.economy.EconomyBridge` implementation on Bukkit's `ServicesManager`. Because LandClaimPlugin sets `has-open-classloader: true` in `paper-plugin.yml`, Paper addon plugins using `LandClaimPlugin` (`load: BEFORE`, `join-classpath: true`) resolve API classes and implement `EconomyBridge` natively (`chargePlayer`, `listProfileForSale`, `getNextClaimCostFormatted`, `isClaimLocked`).
 
 ```yaml
-depend: [LandClaimPlugin]  # Hard dependency
-# or
-softdepend: [LandClaimPlugin]  # Optional dependency
+dependencies:
+  server:
+    LandClaimPlugin:
+      load: BEFORE
+      required: true
+      join-classpath: true
 ```
 
 ::: tip

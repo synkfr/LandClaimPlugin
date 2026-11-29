@@ -7,7 +7,7 @@ All notable changes to LandClaimPlugin are documented in this file.
 ### Added
 - **Paper & Folia 1.21.6+ Platform Upgrade (`paper-plugin.yml` & Bootstrapper):**
   - Replaced legacy Bukkit `plugin.yml` and shaded Cloud (`org.incendo.cloud`) with native `paper-plugin.yml` (`api-version: "1.21.6"`, `folia-supported: true`, `has-open-classloader: true`) and `LandClaimBootstrap` registering `/claim` and `/unclaim` via Paper's `LifecycleEvents.COMMANDS` Brigadier API.
-  - Added `EconomyBridge` service interface (`ServicesManager`) for future economy addons while preserving reflection fallback compatibility with legacy `LandClaimPlugin-Economy` 3.4.0.
+  - Added `EconomyBridge` service interface (`ServicesManager`) with `getNextClaimCostFormatted` and `isClaimLocked` hooks, updated `ClaimPluginExpansion` to read costs natively, enforced economy unclaim locks, and distinguished `ADMIN_UNCLAIM` / `SYSTEM` delete reasons cleanly.
 - **Native Paper `Dialog` Screens (`ClaimDialogs`):**
   - Added native `1.21.6+` Paper `Dialog` UIs for Claim Settings, Territory Titles, Rename & Owner Alias, Role Setup, single-line text prompts, and confirmations (including `/claim abandon`, `/unclaim all`, ban, kick, transfer, and sell active profile) while routing Bedrock clients cleanly through Geyser forms.
 - **Minecraft 1.21.6+ Player Locator Bar Integration (`LocatorBarManager`):**
@@ -33,7 +33,7 @@ All notable changes to LandClaimPlugin are documented in this file.
 - **Multi-Profile, Pistons, Warps, Role Renames & Listeners:** Fixed `PermissionResolver` ally checks, action bar ownership, `RenameClaimGUI` reset names, cross-border pistons, `UnstuckCommand` cooldowns, `PaginatedGui` stale slot clicks, role map re-keying on rename, `SQLProfileDao.getAllProfiles()` full row hydration, and `CoOwner` V2 default flags.
 
 ### Removed
-- Removed Bukkit `plugin.yml`, shaded Cloud command framework dependency, legacy `AnvilInputGUI` and `ConfirmationGUI`, unused reflective scheduler code, and dead legacy helpers.
+- Removed Bukkit `plugin.yml`, shaded Cloud command framework dependency, legacy `AnvilInputGUI` and `ConfirmationGUI`, legacy `LandClaimPlugin-Economy` reflection fallbacks, unused reflective scheduler code, and dead legacy helpers.
 
 ## [3.4.0] - 2026-10-06
 

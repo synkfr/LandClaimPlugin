@@ -359,3 +359,5 @@ Administrators with `landclaim.admin` manage the dedicated Server Land profile (
 ## Menu configuration files
 
 All GUI files live in `plugins/LandClaimPlugin/menus/`, including `mainmenu.yml`, `profile-selector.yml`, `ClaimSettings.yml`, `VisitorSettings.yml`, and dedicated menus for members, trusted players, allies, roles, and warps.
+
+For Vault claim costs, refunds, upkeep taxes, marketplace, and auction configuration, see `plugins/LandClaimPlugin-Economy/config.yml` in the [Economy Addon Guide](/guide/economy).

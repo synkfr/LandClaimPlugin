@@ -1,6 +1,6 @@
 # Integrations (DeluxeMenus & Citizens 2)
 
-LandClaimPlugin integrates with popular community plugins such as **DeluxeMenus**, **Citizens 2**, **PlaceholderAPI**, and **Vault**. This guide details how to configure interactive GUI shops and NPC traders that allow players to purchase extra claim chunks.
+LandClaimPlugin integrates with **LandClaimPlugin-Economy 4.0.0**, **DeluxeMenus**, **Citizens 2**, **PlaceholderAPI**, and **Vault**. See the [Economy Addon Guide](/guide/economy) for built-in claim costs, upkeep tax, marketplace, and auction setup, or use the sections below for custom NPC/menu shops and combat hooks.
 
 ---
 

@@ -278,29 +278,24 @@ All commands implement this interface:
 
 ```java
 public interface LandClaimCommand {
-    void register(PaperCommandManager<Source> manager, Command.Builder<PlayerSource> claimBuilder);
+    void register(LiteralArgumentBuilder<CommandSourceStack> claimRoot);
 }
 ```
 
-Commands are registered modularly via `CommandHandler`.
+Commands are registered cleanly during bootstrap via Paper's `Commands` Brigadier registrar in `CommandHandler` and `LandClaimBootstrap`.
 
-### Combat Preprocessor
-All commands share a preprocessor that blocks execution during combat:
-```java
-if (combatManager.isInCombat(player)) {
-    throw new CombatBlockedException();
-}
-```
+### Economy Service (`EconomyBridge`)
+Addons register `org.ayosynk.landClaimPlugin.api.economy.EconomyBridge` on Bukkit's `ServicesManager`. It powers `/claim buy`, `/claim sell`, PlaceholderAPI cost placeholders (`getNextClaimCostFormatted`), and unclaim lock checks (`isClaimLocked`) while a claim is listed or on auction.
 
 ## Events (`org.ayosynk.landClaimPlugin.api.event.*`)
 
 | Event | Cancellable | Description |
 |---|---|---|
-| `ClaimCreateEvent` | No | Dispatched when a chunk or claim is created |
-| `ClaimDeleteEvent` | No | Dispatched when a claim is deleted or abandoned |
+| `ClaimCreateEvent` | Yes | Dispatched before a chunk is committed to the claim profile |
+| `ClaimDeleteEvent` | No | Dispatched after chunk removal or profile deletion with `DeleteReason` (`PLAYER_ABANDON`, `ADMIN_UNCLAIM`, `OWNERSHIP_TRANSFER`, `SYSTEM`, `INACTIVITY_DECAY`) |
 | `ClaimTransferEvent` | No | Dispatched when claim ownership is transferred |
-| `ClaimMemberAddEvent` | Yes | Dispatched when a member invitation is accepted |
-| `ClaimTrustAddEvent` | Yes | Dispatched when a trust invitation is accepted |
+| `ClaimMemberAddEvent` | Yes | Dispatched when a member invitation is sent |
+| `ClaimTrustAddEvent` | Yes | Dispatched when a trust invitation is sent |
 | `WarpCreateEvent` | Yes | Dispatched when a warp is set |
 | `WarpDeleteEvent` | No | Dispatched when a warp is deleted |
 | `WarpPrivacyChangeEvent` | Yes | Dispatched when a warp is toggled between public and private |
