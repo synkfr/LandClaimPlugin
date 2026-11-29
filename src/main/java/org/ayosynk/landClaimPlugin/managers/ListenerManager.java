@@ -49,6 +49,8 @@ public class ListenerManager {
         pm.registerEvents(new PvpProtectionListener(plugin, claimManager, configManager), plugin);
         pm.registerEvents(new VehicleProtectionListener(plugin, claimManager, configManager), plugin);
         pm.registerEvents(new ItemProtectionListener(plugin, claimManager, configManager), plugin);
+        org.ayosynk.landClaimPlugin.listeners.protections.CopperGolemProtectionListener
+                .registerIfSupported(plugin, claimManager);
     }
 
     public EventListener getEventListener() {

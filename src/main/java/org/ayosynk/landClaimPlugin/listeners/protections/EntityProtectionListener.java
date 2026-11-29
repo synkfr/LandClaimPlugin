@@ -10,6 +10,7 @@ import org.ayosynk.landClaimPlugin.models.ChunkPosition;
 import org.ayosynk.landClaimPlugin.models.ClaimProfile;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
+import org.bukkit.Tag;
 import org.bukkit.World;
 import org.bukkit.entity.*;
 import org.bukkit.event.EventHandler;
@@ -22,6 +23,7 @@ import org.bukkit.event.hanging.HangingBreakByEntityEvent;
 import org.bukkit.event.hanging.HangingPlaceEvent;
 import org.bukkit.event.player.PlayerInteractAtEntityEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerShearEntityEvent;
 
 import java.util.EnumSet;
 import java.util.Set;
@@ -80,12 +82,19 @@ public class EntityProtectionListener implements Listener {
     }
 
     private Player getDamager(org.bukkit.event.entity.EntityDamageEvent.DamageCause cause, Entity damagerEntity) {
-        if (damagerEntity instanceof Player) {
-            return (Player) damagerEntity;
-        } else if (damagerEntity instanceof Projectile) {
-            Projectile projectile = (Projectile) damagerEntity;
-            if (projectile.getShooter() instanceof Player) {
-                return (Player) projectile.getShooter();
+        if (damagerEntity instanceof Player p) {
+            return p;
+        } else if (damagerEntity instanceof Projectile projectile) {
+            if (projectile.getShooter() instanceof Player p) {
+                return p;
+            }
+        } else if (damagerEntity instanceof TNTPrimed tnt) {
+            if (tnt.getSource() instanceof Player p) {
+                return p;
+            }
+        } else if (damagerEntity instanceof AreaEffectCloud cloud) {
+            if (cloud.getSource() instanceof Player p) {
+                return p;
             }
         }
         return null;
@@ -140,6 +149,12 @@ public class EntityProtectionListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onPlayerShearEntity(PlayerShearEntityEvent event) {
+        ChunkPosition pos = new ChunkPosition(event.getEntity().getLocation());
+        checkPermission(event.getPlayer(), pos, event, "SHEAR_ENTITIES");
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onPlayerInteractEntity(PlayerInteractEntityEvent event) {
         Entity target = event.getRightClicked();
         Player player = event.getPlayer();
@@ -164,8 +179,10 @@ public class EntityProtectionListener implements Listener {
                 return;
             }
 
-            if ((animal instanceof Steerable || animal instanceof AbstractHorse)
-                    && (handItem.getType().isAir() || handItem.getType() == Material.SADDLE)) {
+            if ((animal instanceof Steerable || animal instanceof AbstractHorse || animal instanceof HappyGhast)
+                    && (handItem.getType().isAir()
+                            || handItem.getType() == Material.SADDLE
+                            || Tag.ITEMS_HARNESSES.isTagged(handItem.getType()))) {
                 checkPermission(player, pos, event, "MOUNT_ANIMALS");
                 return;
             }

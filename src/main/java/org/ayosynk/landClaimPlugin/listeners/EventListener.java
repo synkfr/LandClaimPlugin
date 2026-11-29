@@ -90,10 +90,11 @@ public class EventListener implements Listener {
                     Bukkit.getPluginManager().callEvent(enterEvent);
                 }
 
+                var display = configManager.getPluginConfig().display;
                 net.kyori.adventure.title.Title.Times times = net.kyori.adventure.title.Title.Times.times(
-                        java.time.Duration.ofMillis(500),
-                        java.time.Duration.ofMillis(1000),
-                        java.time.Duration.ofMillis(500));
+                        java.time.Duration.ofMillis(Math.max(0, display.titleFadeInMs)),
+                        java.time.Duration.ofMillis(Math.max(0, display.titleStayMs)),
+                        java.time.Duration.ofMillis(Math.max(0, display.titleFadeOutMs)));
 
                 if (oldProfile != null && oldProfile.isEnterTitleEnabled()) {
                     String ownerName = oldProfile.getColoredOwnerName();
@@ -149,6 +150,10 @@ public class EventListener implements Listener {
                             player.sendMessage(configManager.getMessage("wilderness-enter-chat"));
                         }
                     }
+                }
+
+                if (plugin.getLocatorBarManager() != null) {
+                    plugin.getLocatorBarManager().updatePlayer(player, newProfile);
                 }
             }
 
@@ -300,6 +305,16 @@ public class EventListener implements Listener {
         lastActionBarMap.remove(playerId);
         lastClaimStatusMap.remove(playerId);
         lastPlayerStatusMap.remove(playerId);
+
+        if (plugin.getLocatorBarManager() != null && player.isOnline() && player.getWorld() != null) {
+            org.ayosynk.landClaimPlugin.util.FoliaScheduler.runForPlayer(plugin, player, () -> {
+                if (player.isOnline() && player.getWorld() != null) {
+                    plugin.getLocatorBarManager().updatePlayer(
+                            player,
+                            claimManager.getProfileAt(new ChunkPosition(player.getLocation())));
+                }
+            });
+        }
     }
 
     /**

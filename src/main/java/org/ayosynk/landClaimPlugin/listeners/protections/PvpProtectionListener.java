@@ -86,10 +86,17 @@ public class PvpProtectionListener implements Listener {
 
         if (event.getDamager() instanceof Player) {
             attacker = (Player) event.getDamager();
-        } else if (event.getDamager() instanceof Projectile) {
-            Projectile projectile = (Projectile) event.getDamager();
+        } else if (event.getDamager() instanceof Projectile projectile) {
             if (projectile.getShooter() instanceof Player) {
                 attacker = (Player) projectile.getShooter();
+            }
+        } else if (event.getDamager() instanceof org.bukkit.entity.AreaEffectCloud cloud) {
+            if (cloud.getSource() instanceof Player) {
+                attacker = (Player) cloud.getSource();
+            }
+        } else if (event.getDamager() instanceof org.bukkit.entity.TNTPrimed tnt) {
+            if (tnt.getSource() instanceof Player) {
+                attacker = (Player) tnt.getSource();
             }
         }
 

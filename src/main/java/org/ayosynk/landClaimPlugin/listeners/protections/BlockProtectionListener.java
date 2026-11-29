@@ -15,6 +15,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
+import io.papermc.paper.event.player.PlayerOpenSignEvent;
 import org.bukkit.event.block.BlockIgniteEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.block.SignChangeEvent;
@@ -95,6 +96,11 @@ public class BlockProtectionListener implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onSignChange(SignChangeEvent event) {
         checkPermission(event.getPlayer(), event.getBlock(), event, "MODIFY_SIGNS");
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onPlayerOpenSign(PlayerOpenSignEvent event) {
+        checkPermission(event.getPlayer(), event.getSign().getBlock(), event, "MODIFY_SIGNS");
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)

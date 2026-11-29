@@ -1,12 +1,18 @@
 package org.ayosynk.landClaimPlugin.listeners.protections;
 
 import org.ayosynk.landClaimPlugin.LandClaimPlugin;
+import org.ayosynk.landClaimPlugin.managers.BlockPermissionResolver;
 import org.ayosynk.landClaimPlugin.managers.ClaimManager;
+import org.ayosynk.landClaimPlugin.managers.PermissionResolver;
+import org.ayosynk.landClaimPlugin.models.BlockPermission;
 import org.ayosynk.landClaimPlugin.models.ChunkPosition;
 import org.ayosynk.landClaimPlugin.models.ClaimProfile;
+import org.bukkit.ExplosionResult;
 import org.bukkit.Location;
 import org.bukkit.block.Block;
+import org.bukkit.entity.AbstractWindCharge;
 import org.bukkit.entity.EntityType;
+import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -25,9 +31,42 @@ public class ExplosionProtectionListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onEntityExplode(EntityExplodeEvent event) {
+        if (event.getExplosionResult() == ExplosionResult.TRIGGER_BLOCK) {
+            Player shooter = null;
+            if (event.getEntity() instanceof AbstractWindCharge windCharge
+                    && windCharge.getShooter() instanceof Player p) {
+                shooter = p;
+            }
+            filterTriggeredBlocks(shooter, event.blockList());
+            return;
+        }
         EntityType type = event.getEntityType();
         boolean isTnt = type == EntityType.TNT || type == EntityType.TNT_MINECART;
         filterProtectedBlocks(event.getLocation(), event.blockList(), isTnt);
+    }
+
+    private void filterTriggeredBlocks(Player shooter, List<Block> blockList) {
+        if (blockList.isEmpty()) {
+            return;
+        }
+        if (shooter != null && shooter.hasPermission("landclaim.admin")) {
+            return;
+        }
+        blockList.removeIf(block -> {
+            ClaimProfile profile = claimManager.getProfileAt(new ChunkPosition(block.getLocation()));
+            if (profile == null) {
+                return false;
+            }
+            if (shooter == null) {
+                return true;
+            }
+            if (profile.isOwner(shooter.getUniqueId())) {
+                return false;
+            }
+            BlockPermission required = BlockPermissionResolver.resolve(block);
+            String flag = required != null ? required.getFlag() : "USE_REDSTONE";
+            return !PermissionResolver.hasPermission(profile, shooter.getUniqueId(), flag);
+        });
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)

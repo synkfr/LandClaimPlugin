@@ -9,13 +9,18 @@ import org.ayosynk.landClaimPlugin.managers.WildernessProtection;
 import org.ayosynk.landClaimPlugin.models.ChunkPosition;
 import org.ayosynk.landClaimPlugin.models.ClaimProfile;
 import org.bukkit.Bukkit;
+import org.bukkit.Material;
+import org.bukkit.Tag;
 import org.bukkit.World;
+import org.bukkit.entity.Animals;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Vehicle;
 import org.bukkit.entity.minecart.HopperMinecart;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityMountEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.vehicle.VehicleDamageEvent;
@@ -116,8 +121,10 @@ public class VehicleProtectionListener implements Listener {
         if (event.getItem() == null)
             return;
 
-        String materialName = event.getItem().getType().name();
-        if (materialName.endsWith("_BOAT") || materialName.endsWith("_MINECART") || materialName.equals("MINECART")) {
+        Material itemMat = event.getItem().getType();
+        String materialName = itemMat.name();
+        if (Tag.ITEMS_BOATS.isTagged(itemMat) || Tag.ITEMS_CHEST_BOATS.isTagged(itemMat)
+                || materialName.endsWith("_MINECART") || materialName.equals("MINECART")) {
             Player player = event.getPlayer();
             // Check the block adjacent to the clicked block face (where the vehicle would
             // spawn)
@@ -125,5 +132,16 @@ public class VehicleProtectionListener implements Listener {
             ChunkPosition pos = new ChunkPosition(placedBlock.getLocation());
             checkPermission(player, pos, event, "PLACE_VEHICLES");
         }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onEntityMount(EntityMountEvent event) {
+        if (!(event.getEntity() instanceof Player player)) {
+            return;
+        }
+        Entity mount = event.getMount();
+        ChunkPosition pos = new ChunkPosition(mount.getLocation());
+        String flag = (mount instanceof Animals) ? "MOUNT_ANIMALS" : "RIDE_VEHICLES";
+        checkPermission(player, pos, event, flag);
     }
 }
