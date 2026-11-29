@@ -1,10 +1,69 @@
 name: LandClaimPlugin
-version: "3.5.0"
+version: "${project.version}"
 main: org.ayosynk.landClaimPlugin.LandClaimPlugin
-api-version: "1.21"
+bootstrapper: org.ayosynk.landClaimPlugin.bootstrap.LandClaimBootstrap
+api-version: "1.21.6"
 author: AyoSynk
 folia-supported: true
-soft-depend: [WorldGuard, BlueMap, dynmap, squaremap, Pl3xMap, Geyser-Spigot, floodgate, Vault, DeluxeCombat, PvPManager, EternalCombat, CombatLogX]
+has-open-classloader: true
+dependencies:
+  server:
+    WorldGuard:
+      load: BEFORE
+      required: false
+      join-classpath: true
+    BlueMap:
+      load: BEFORE
+      required: false
+      join-classpath: true
+    dynmap:
+      load: BEFORE
+      required: false
+      join-classpath: true
+    squaremap:
+      load: BEFORE
+      required: false
+      join-classpath: true
+    Pl3xMap:
+      load: BEFORE
+      required: false
+      join-classpath: true
+    PlaceholderAPI:
+      load: BEFORE
+      required: false
+      join-classpath: true
+    Geyser-Spigot:
+      load: BEFORE
+      required: false
+      join-classpath: true
+    floodgate:
+      load: BEFORE
+      required: false
+      join-classpath: true
+    Vault:
+      load: BEFORE
+      required: false
+      join-classpath: true
+    DeluxeCombat:
+      load: BEFORE
+      required: false
+      join-classpath: true
+    PvPManager:
+      load: BEFORE
+      required: false
+      join-classpath: true
+    EternalCombat:
+      load: BEFORE
+      required: false
+      join-classpath: true
+    CombatLogX:
+      load: BEFORE
+      required: false
+      join-classpath: true
+    LandClaimPlugin-Economy:
+      load: AFTER
+      required: false
+      join-classpath: true
 permissions:
   landclaim.*:
     description: All landclaim permissions
