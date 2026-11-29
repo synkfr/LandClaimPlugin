@@ -1,17 +1,23 @@
 package org.ayosynk.landClaimPlugin.commands;
 
+import com.mojang.brigadier.suggestion.SuggestionProvider;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
+import org.ayosynk.landClaimPlugin.LandClaimPlugin;
+import org.ayosynk.landClaimPlugin.models.ClaimPlayer;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
-import org.incendo.cloud.suggestion.Suggestion;
-import org.incendo.cloud.suggestion.SuggestionProvider;
+import org.bukkit.entity.Player;
 
-import java.util.ArrayList;
-import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 
 /**
- * A shared Cloud SuggestionProvider that includes both online and offline players
- * (everyone who has ever joined the server) in tab completion.
+ * Non-blocking Brigadier suggestion providers backed by online players,
+ * cached {@link ClaimPlayer} identities, and Paper's local usercache lookup
+ * instead of iterating {@code Bukkit.getOfflinePlayers()}.
  */
 public final class OfflinePlayerSuggestions {
 
@@ -19,122 +25,118 @@ public final class OfflinePlayerSuggestions {
     private static final List<String> SELECTORS = List.of("@p", "@s", "@r", "@a");
     private static final List<String> BOOLEAN_STATES = List.of("true", "false");
 
-    private OfflinePlayerSuggestions() {}
-
-    /**
-     * Returns a SuggestionProvider for any sender type that suggests all known
-     * offline/online player names.
-     */
-    @SuppressWarnings("unchecked")
-    public static <C> SuggestionProvider<C> all() {
-        return withSelectors();
+    private OfflinePlayerSuggestions() {
     }
 
-    public static <C> SuggestionProvider<C> playersOnly() {
-        return SuggestionProvider.blocking((ctx, input) -> {
-            List<Suggestion> suggestions = new ArrayList<>();
-            @SuppressWarnings("deprecation")
-            OfflinePlayer[] offlinePlayers = Bukkit.getOfflinePlayers();
-            Arrays.stream(offlinePlayers)
-                    .map(OfflinePlayer::getName)
-                    .filter(name -> name != null && !name.isEmpty())
-                    .map(Suggestion::suggestion)
-                    .forEach(suggestions::add);
-            return suggestions;
-        });
+    public static SuggestionProvider<CommandSourceStack> playersOnly() {
+        return (ctx, builder) -> {
+            suggestKnownPlayers(builder.getRemaining(), builder);
+            return builder.buildFuture();
+        };
     }
 
-    public static <C> SuggestionProvider<C> withSelectors() {
-        return SuggestionProvider.blocking((ctx, input) -> {
-            List<Suggestion> suggestions = new ArrayList<>();
+    public static SuggestionProvider<CommandSourceStack> withSelectors() {
+        return (ctx, builder) -> {
+            String remaining = builder.getRemaining().toLowerCase(Locale.ROOT);
             for (String selector : SELECTORS) {
-                suggestions.add(Suggestion.suggestion(selector));
+                if (selector.startsWith(remaining)) {
+                    builder.suggest(selector);
+                }
             }
-            @SuppressWarnings("deprecation")
-            OfflinePlayer[] offlinePlayers = Bukkit.getOfflinePlayers();
-            Arrays.stream(offlinePlayers)
-                    .map(OfflinePlayer::getName)
-                    .filter(name -> name != null && !name.isEmpty())
-                    .map(Suggestion::suggestion)
-                    .forEach(suggestions::add);
-            return suggestions;
-        });
+            suggestKnownPlayers(builder.getRemaining(), builder);
+            return builder.buildFuture();
+        };
     }
 
-    public static <C> SuggestionProvider<C> adminChunk() {
-        return SuggestionProvider.blocking((ctx, input) -> {
-            String remaining = input.remainingInput();
-            List<Suggestion> suggestions = new ArrayList<>();
-
+    public static SuggestionProvider<CommandSourceStack> adminChunk() {
+        return (ctx, builder) -> {
+            String remaining = builder.getRemaining();
             int lastSpace = remaining.lastIndexOf(' ');
             if (lastSpace == -1) {
+                String lower = remaining.toLowerCase(Locale.ROOT);
                 for (String selector : SELECTORS) {
-                    suggestions.add(Suggestion.suggestion(selector));
+                    if (selector.startsWith(lower)) builder.suggest(selector);
                 }
                 for (String amount : COMMON_AMOUNTS) {
-                    suggestions.add(Suggestion.suggestion(amount));
+                    if (amount.startsWith(lower)) builder.suggest(amount);
                 }
-                @SuppressWarnings("deprecation")
-                OfflinePlayer[] offlinePlayers = Bukkit.getOfflinePlayers();
-                Arrays.stream(offlinePlayers)
-                        .map(OfflinePlayer::getName)
-                        .filter(name -> name != null && !name.isEmpty())
-                        .map(Suggestion::suggestion)
-                        .forEach(suggestions::add);
-                return suggestions;
+                suggestKnownPlayers(remaining, builder);
+                return CompletableFuture.completedFuture(builder.build());
             }
 
             String prefix = remaining.substring(0, lastSpace + 1);
             String firstToken = remaining.substring(0, lastSpace).trim();
+            String tail = remaining.substring(lastSpace + 1).toLowerCase(Locale.ROOT);
 
             if (isPositiveInt(firstToken)) {
                 for (String selector : SELECTORS) {
-                    suggestions.add(Suggestion.suggestion(prefix + selector));
+                    if (selector.startsWith(tail)) builder.suggest(prefix + selector);
                 }
-                @SuppressWarnings("deprecation")
-                OfflinePlayer[] offlinePlayers = Bukkit.getOfflinePlayers();
-                Arrays.stream(offlinePlayers)
-                        .map(OfflinePlayer::getName)
-                        .filter(name -> name != null && !name.isEmpty())
-                        .map(name -> Suggestion.suggestion(prefix + name))
-                        .forEach(suggestions::add);
+                for (String name : collectKnownNames(tail)) {
+                    builder.suggest(prefix + name);
+                }
             } else {
                 for (String amount : COMMON_AMOUNTS) {
-                    suggestions.add(Suggestion.suggestion(prefix + amount));
+                    if (amount.startsWith(tail)) builder.suggest(prefix + amount);
                 }
             }
-
-            return suggestions;
-        });
+            return builder.buildFuture();
+        };
     }
 
-    public static <C> SuggestionProvider<C> decayExempt() {
-        return SuggestionProvider.blocking((ctx, input) -> {
-            String remaining = input.remainingInput();
-            List<Suggestion> suggestions = new ArrayList<>();
-
+    public static SuggestionProvider<CommandSourceStack> decayExempt() {
+        return (ctx, builder) -> {
+            String remaining = builder.getRemaining();
             int lastSpace = remaining.lastIndexOf(' ');
             if (lastSpace == -1) {
+                String lower = remaining.toLowerCase(Locale.ROOT);
                 for (String selector : SELECTORS) {
-                    suggestions.add(Suggestion.suggestion(selector));
+                    if (selector.startsWith(lower)) builder.suggest(selector);
                 }
-                @SuppressWarnings("deprecation")
-                OfflinePlayer[] offlinePlayers = Bukkit.getOfflinePlayers();
-                Arrays.stream(offlinePlayers)
-                        .map(OfflinePlayer::getName)
-                        .filter(name -> name != null && !name.isEmpty())
-                        .map(Suggestion::suggestion)
-                        .forEach(suggestions::add);
-                return suggestions;
+                suggestKnownPlayers(remaining, builder);
+                return builder.buildFuture();
             }
-
             String prefix = remaining.substring(0, lastSpace + 1);
+            String tail = remaining.substring(lastSpace + 1).toLowerCase(Locale.ROOT);
             for (String state : BOOLEAN_STATES) {
-                suggestions.add(Suggestion.suggestion(prefix + state));
+                if (state.startsWith(tail)) {
+                    builder.suggest(prefix + state);
+                }
             }
+            return builder.buildFuture();
+        };
+    }
 
-            return suggestions;
-        });
+    private static void suggestKnownPlayers(String token, com.mojang.brigadier.suggestion.SuggestionsBuilder builder) {
+        String lower = token != null ? token.toLowerCase(Locale.ROOT) : "";
+        for (String name : collectKnownNames(lower)) {
+            builder.suggest(name);
+        }
+    }
+
+    private static Set<String> collectKnownNames(String lowerPrefix) {
+        Set<String> names = new LinkedHashSet<>();
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            if (p.getName().toLowerCase(Locale.ROOT).startsWith(lowerPrefix)) {
+                names.add(p.getName());
+            }
+        }
+        LandClaimPlugin plugin = LandClaimPlugin.getInstance();
+        if (plugin != null && plugin.getCacheManager() != null) {
+            for (ClaimPlayer cp : plugin.getCacheManager().getPlayerCache().asMap().values()) {
+                String cachedName = cp.getLastKnownName();
+                if (cachedName != null && cachedName.toLowerCase(Locale.ROOT).startsWith(lowerPrefix)) {
+                    names.add(cachedName);
+                }
+            }
+        }
+        if (lowerPrefix.length() >= 2) {
+            OfflinePlayer exact = Bukkit.getOfflinePlayerIfCached(lowerPrefix);
+            if (exact != null && exact.getName() != null) {
+                names.add(exact.getName());
+            }
+        }
+        return names;
     }
 
     private static boolean isPositiveInt(String s) {

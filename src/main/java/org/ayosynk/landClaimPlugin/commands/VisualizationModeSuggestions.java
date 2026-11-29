@@ -1,28 +1,30 @@
 package org.ayosynk.landClaimPlugin.commands;
 
-import org.incendo.cloud.suggestion.SuggestionProvider;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
 
 import java.util.List;
+import java.util.Locale;
 
 /**
- * A shared Cloud SuggestionProvider for visualization modes
+ * Brigadier suggestion provider for border visualization modes.
  */
 public final class VisualizationModeSuggestions {
 
-    private VisualizationModeSuggestions() {}
+    private static final List<String> MODES = List.of("display_entities", "particles", "off");
 
-    /**
-     * Returns a SuggestionProvider that suggests visualization modes:
-     * display_entities, particles, off
-     */
-    @SuppressWarnings("unchecked")
-    public static <C> SuggestionProvider<C> modes() {
-        return SuggestionProvider.blocking((ctx, input) -> {
-            return List.of(
-                    org.incendo.cloud.suggestion.Suggestion.suggestion("display_entities"),
-                    org.incendo.cloud.suggestion.Suggestion.suggestion("particles"),
-                    org.incendo.cloud.suggestion.Suggestion.suggestion("off")
-            );
-        });
+    private VisualizationModeSuggestions() {
+    }
+
+    public static SuggestionProvider<CommandSourceStack> modes() {
+        return (ctx, builder) -> {
+            String prefix = builder.getRemaining().toLowerCase(Locale.ROOT);
+            for (String mode : MODES) {
+                if (mode.startsWith(prefix)) {
+                    builder.suggest(mode);
+                }
+            }
+            return builder.buildFuture();
+        };
     }
 }

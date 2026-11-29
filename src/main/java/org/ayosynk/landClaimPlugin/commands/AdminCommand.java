@@ -1,559 +1,565 @@
 package org.ayosynk.landClaimPlugin.commands;
 
-import org.ayosynk.landClaimPlugin.util.FoliaScheduler;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
+import io.papermc.paper.command.brigadier.Commands;
 import org.ayosynk.landClaimPlugin.LandClaimPlugin;
+import org.ayosynk.landClaimPlugin.gui.MainMenuGUI;
 import org.ayosynk.landClaimPlugin.managers.ClaimManager;
 import org.ayosynk.landClaimPlugin.managers.ConfigManager;
 import org.ayosynk.landClaimPlugin.models.ChunkPosition;
+import org.ayosynk.landClaimPlugin.models.ClaimPlayer;
 import org.ayosynk.landClaimPlugin.models.ClaimProfile;
+import org.ayosynk.landClaimPlugin.util.FoliaScheduler;
+import org.ayosynk.landClaimPlugin.util.PlayerLookup;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
-import org.bukkit.command.CommandSender;
-import org.bukkit.entity.Player;
-import org.bukkit.OfflinePlayer;
-import org.incendo.cloud.Command;
-import org.incendo.cloud.paper.PaperCommandManager;
-import org.incendo.cloud.paper.util.sender.PlayerSource;
-import org.incendo.cloud.paper.util.sender.Source;
-import org.incendo.cloud.parser.standard.StringParser;
-import org.ayosynk.landClaimPlugin.models.ClaimPlayer;
-import org.ayosynk.landClaimPlugin.gui.MainMenuGUI;
-import org.bukkit.entity.Entity;
 import org.bukkit.Location;
+import org.bukkit.OfflinePlayer;
+import org.bukkit.command.CommandSender;
 import org.bukkit.command.ProxiedCommandSender;
-import io.papermc.paper.command.brigadier.CommandSourceStack;
-import java.util.List;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
+
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BiConsumer;
+import java.util.function.IntUnaryOperator;
 
 /**
- * Handles: /claim admin check, /claim admin unclaim, /claim admin add chunk
- * Permission-gated: landclaim.admin
+ * Handles all {@code /claim admin ...} subcommands under Paper Brigadier.
+ * Permission-gated by {@code landclaim.admin}.
  */
 public class AdminCommand implements LandClaimCommand {
 
-    private final LandClaimPlugin plugin;
-    private final ClaimManager claimManager;
-    private final ConfigManager configManager;
-
-    public AdminCommand(LandClaimPlugin plugin, ClaimManager claimManager, ConfigManager configManager) {
-        this.plugin = plugin;
-        this.claimManager = claimManager;
-        this.configManager = configManager;
-    }
-
     @Override
-    public void register(PaperCommandManager<Source> manager, Command.Builder<PlayerSource> claimBuilder) {
-        register(manager, manager.commandBuilder("claim", "c", "landclaim"), claimBuilder);
-    }
+    public void register(LiteralArgumentBuilder<CommandSourceStack> claimRoot) {
+        LiteralArgumentBuilder<CommandSourceStack> admin = Commands.literal("admin")
+                .requires(src -> src.getSender().hasPermission("landclaim.admin"));
 
-    public void register(PaperCommandManager<Source> manager, Command.Builder<Source> claimRoot,
-            Command.Builder<PlayerSource> playerClaimBuilder) {
-        Command.Builder<Source> adminBase = claimRoot.literal("admin")
-                .permission("landclaim.admin");
-        Command.Builder<PlayerSource> playerAdminBase = playerClaimBuilder.literal("admin")
-                .permission("landclaim.admin");
+        admin.then(Commands.literal("check")
+                .executes(ctx -> CommandHandler.runPlayer(ctx, "landclaim.admin", this::sendAdminClaimInfo)));
 
-        // /claim admin check (Player only - requires player location)
-        manager.command(playerAdminBase.literal("check")
-                .handler(context -> {
-                    Player player = context.sender().source();
-                    sendAdminClaimInfo(player);
-                }));
+        admin.then(Commands.literal("unclaim")
+                .executes(ctx -> CommandHandler.runPlayer(ctx, "landclaim.admin", this::adminUnclaimCurrentChunk)));
 
-        // /claim admin unclaim (Player only - requires player location)
-        manager.command(playerAdminBase.literal("unclaim")
-                .handler(context -> {
-                    Player player = context.sender().source();
-                    adminUnclaimCurrentChunk(player);
-                }));
+        admin.then(Commands.literal("add")
+                .then(Commands.literal("chunk")
+                        .executes(ctx -> CommandHandler.runSender(ctx, "landclaim.admin",
+                                (p, s) -> handleAdminChunkOp(p, ctx.getSource(), null, ChunkOp.ADD)))
+                        .then(Commands.argument("input", StringArgumentType.greedyString())
+                                .suggests(OfflinePlayerSuggestions.adminChunk())
+                                .executes(ctx -> {
+                                    String input = StringArgumentType.getString(ctx, "input");
+                                    return CommandHandler.runSender(ctx, "landclaim.admin",
+                                            (p, s) -> handleAdminChunkOp(p, ctx.getSource(), input, ChunkOp.ADD));
+                                }))));
 
-        // /claim admin add chunk <arg1> [arg2] (Console + Player)
-        // Accepts:
-        //   /claim admin add chunk <player> <amount> (e.g. @p 5, Notch 5)
-        //   /claim admin add chunk <amount> <player> (e.g. 5 @p, 5 Notch)
-        //   /claim admin add chunk <amount> (self-grant for in-game players, e.g. 5)
-        manager.command(adminBase.literal("add").literal("chunk")
-                .optional("input", StringParser.greedyStringParser(), OfflinePlayerSuggestions.adminChunk())
-                .handler(context -> {
-                    Source source = context.sender();
-                    String input = context.getOrDefault("input", null);
-                    handleAdminAddChunk(source, input);
-                }));
+        admin.then(Commands.literal("set")
+                .then(Commands.literal("chunk")
+                        .executes(ctx -> CommandHandler.runSender(ctx, "landclaim.admin",
+                                (p, s) -> handleAdminChunkOp(p, ctx.getSource(), null, ChunkOp.SET)))
+                        .then(Commands.argument("input", StringArgumentType.greedyString())
+                                .suggests(OfflinePlayerSuggestions.adminChunk())
+                                .executes(ctx -> {
+                                    String input = StringArgumentType.getString(ctx, "input");
+                                    return CommandHandler.runSender(ctx, "landclaim.admin",
+                                            (p, s) -> handleAdminChunkOp(p, ctx.getSource(), input, ChunkOp.SET));
+                                }))));
 
-        manager.command(adminBase.literal("set").literal("chunk")
-                .optional("input", StringParser.greedyStringParser(), OfflinePlayerSuggestions.adminChunk())
-                .handler(context -> {
-                    Source source = context.sender();
-                    String input = context.getOrDefault("input", null);
-                    handleAdminSetChunk(source, input);
-                }));
+        admin.then(Commands.literal("remove")
+                .then(Commands.literal("chunk")
+                        .executes(ctx -> CommandHandler.runSender(ctx, "landclaim.admin",
+                                (p, s) -> handleAdminChunkOp(p, ctx.getSource(), null, ChunkOp.REMOVE)))
+                        .then(Commands.argument("input", StringArgumentType.greedyString())
+                                .suggests(OfflinePlayerSuggestions.adminChunk())
+                                .executes(ctx -> {
+                                    String input = StringArgumentType.getString(ctx, "input");
+                                    return CommandHandler.runSender(ctx, "landclaim.admin",
+                                            (p, s) -> handleAdminChunkOp(p, ctx.getSource(), input, ChunkOp.REMOVE));
+                                }))));
 
-        manager.command(adminBase.literal("remove").literal("chunk")
-                .optional("input", StringParser.greedyStringParser(), OfflinePlayerSuggestions.adminChunk())
-                .handler(context -> {
-                    Source source = context.sender();
-                    String input = context.getOrDefault("input", null);
-                    handleAdminRemoveChunk(source, input);
-                }));
+        admin.then(Commands.literal("reset")
+                .then(Commands.literal("chunk")
+                        .executes(ctx -> CommandHandler.runSender(ctx, "landclaim.admin",
+                                (p, s) -> handleAdminResetChunk(p, ctx.getSource(), null)))
+                        .then(Commands.argument("input", StringArgumentType.greedyString())
+                                .suggests(OfflinePlayerSuggestions.withSelectors())
+                                .executes(ctx -> {
+                                    String input = StringArgumentType.getString(ctx, "input");
+                                    return CommandHandler.runSender(ctx, "landclaim.admin",
+                                            (p, s) -> handleAdminResetChunk(p, ctx.getSource(), input));
+                                }))));
 
-        manager.command(adminBase.literal("reset").literal("chunk")
-                .optional("input", StringParser.greedyStringParser(), OfflinePlayerSuggestions.withSelectors())
-                .handler(context -> {
-                    Source source = context.sender();
-                    String input = context.getOrDefault("input", null);
-                    handleAdminResetChunk(source, input);
-                }));
+        admin.then(Commands.literal("decay")
+                .then(Commands.literal("run")
+                        .executes(ctx -> CommandHandler.runSender(ctx, "landclaim.admin",
+                                (p, s) -> p.getClaimDecayManager().runDecayCheck(s))))
+                .then(Commands.literal("exempt")
+                        .executes(ctx -> CommandHandler.runSender(ctx, "landclaim.admin",
+                                (p, s) -> handleAdminDecayExempt(p, ctx.getSource(), null)))
+                        .then(Commands.argument("input", StringArgumentType.greedyString())
+                                .suggests(OfflinePlayerSuggestions.decayExempt())
+                                .executes(ctx -> {
+                                    String input = StringArgumentType.getString(ctx, "input");
+                                    return CommandHandler.runSender(ctx, "landclaim.admin",
+                                            (p, s) -> handleAdminDecayExempt(p, ctx.getSource(), input));
+                                })))
+                .then(Commands.literal("list")
+                        .executes(ctx -> CommandHandler.runSender(ctx, "landclaim.admin", this::adminDecayList))));
 
-        manager.command(adminBase.literal("decay").literal("run")
-                .handler(context -> {
-                    CommandSender sender = context.sender().source();
-                    plugin.getClaimDecayManager().runDecayCheck(sender);
-                }));
+        admin.then(Commands.literal("edit")
+                .then(Commands.argument("owner", StringArgumentType.greedyString())
+                        .suggests(OfflinePlayerSuggestions.withSelectors())
+                        .executes(ctx -> {
+                            String ownerName = StringArgumentType.getString(ctx, "owner");
+                            return CommandHandler.runPlayer(ctx, "landclaim.admin",
+                                    (p, player) -> adminEditProfile(p, ctx.getSource(), player, ownerName));
+                        })));
 
-        manager.command(adminBase.literal("decay").literal("exempt")
-                .optional("input", StringParser.greedyStringParser(), OfflinePlayerSuggestions.decayExempt())
-                .handler(context -> {
-                    Source source = context.sender();
-                    String input = context.getOrDefault("input", null);
-                    handleAdminDecayExempt(source, input);
-                }));
+        admin.then(Commands.literal("trust")
+                .then(Commands.literal("list")
+                        .then(Commands.argument("owner", StringArgumentType.greedyString())
+                                .suggests(OfflinePlayerSuggestions.withSelectors())
+                                .executes(ctx -> {
+                                    String ownerName = StringArgumentType.getString(ctx, "owner");
+                                    return CommandHandler.runSender(ctx, "landclaim.admin",
+                                            (p, s) -> adminTrustList(p, ctx.getSource(), ownerName));
+                                })))
+                .then(Commands.literal("who")
+                        .then(Commands.argument("player", StringArgumentType.greedyString())
+                                .suggests(OfflinePlayerSuggestions.withSelectors())
+                                .executes(ctx -> {
+                                    String playerName = StringArgumentType.getString(ctx, "player");
+                                    return CommandHandler.runSender(ctx, "landclaim.admin",
+                                            (p, s) -> adminTrustWho(p, ctx.getSource(), playerName));
+                                }))));
 
-        manager.command(adminBase.literal("decay").literal("list")
-                .handler(context -> {
-                    CommandSender sender = context.sender().source();
-                    adminDecayList(sender);
-                }));
+        admin.then(Commands.literal("setalias")
+                .then(Commands.argument("claim", StringArgumentType.word())
+                        .then(Commands.argument("alias", StringArgumentType.greedyString())
+                                .executes(ctx -> {
+                                    String claim = StringArgumentType.getString(ctx, "claim");
+                                    String alias = StringArgumentType.getString(ctx, "alias");
+                                    return CommandHandler.runSender(ctx, "landclaim.admin",
+                                            (p, s) -> adminSetAlias(p, s, claim, alias));
+                                }))));
 
-        // /claim admin edit <owner> (Player only - opens GUI)
-        manager.command(playerAdminBase.literal("edit")
-                .required("owner", StringParser.greedyStringParser(), OfflinePlayerSuggestions.withSelectors())
-                .handler(context -> {
-                    PlayerSource sender = context.sender();
-                    String ownerName = context.get("owner");
-                    adminEditProfile(sender, ownerName);
-                }));
+        admin.then(Commands.literal("claim")
+                .executes(ctx -> CommandHandler.runPlayer(ctx, "landclaim.admin", this::adminClaimCurrentChunk)));
 
-        // /claim admin trust list <owner> (Console + Player)
-        manager.command(adminBase.literal("trust").literal("list")
-                .required("owner", StringParser.greedyStringParser(), OfflinePlayerSuggestions.withSelectors())
-                .handler(context -> {
-                    Source sender = context.sender();
-                    String ownerName = context.get("owner");
-                    adminTrustList(sender, ownerName);
-                }));
+        admin.then(Commands.literal("menu")
+                .executes(ctx -> CommandHandler.runPlayer(ctx, "landclaim.admin", this::adminOpenMenu)));
 
-        // /claim admin trust who <player> (Console + Player)
-        manager.command(adminBase.literal("trust").literal("who")
-                .required("player", StringParser.greedyStringParser(), OfflinePlayerSuggestions.withSelectors())
-                .handler(context -> {
-                    Source sender = context.sender();
-                    String playerName = context.get("player");
-                    adminTrustWho(sender, playerName);
-                }));
-
-        // /claim admin setalias <claimName/ownerName> <alias> (Console + Player)
-        manager.command(adminBase.literal("setalias")
-                .required("claim", StringParser.stringParser())
-                .required("alias", StringParser.greedyStringParser())
-                .handler(context -> {
-                    CommandSender sender = context.sender().source();
-                    String claimName = context.get("claim");
-                    String alias = context.get("alias");
-                    adminSetAlias(sender, claimName, alias);
-                }));
-
-        // /claim admin claim (Player only - requires player location)
-        manager.command(playerAdminBase.literal("claim")
-                .handler(context -> {
-                    Player player = context.sender().source();
-                    org.ayosynk.landClaimPlugin.models.ChunkPosition pos = new org.ayosynk.landClaimPlugin.models.ChunkPosition(player.getLocation());
-
-                    if (claimManager.isChunkClaimed(pos)) {
-                        UUID ownerId = claimManager.getChunkOwner(pos);
-                        ClaimProfile existingProfile = claimManager.getProfile(ownerId);
-                        String ownerName = existingProfile != null ? existingProfile.getDisplayOwnerName() : Bukkit.getOfflinePlayer(ownerId).getName();
-                        player.sendMessage(configManager.getMessage("admin-already-claimed", "<owner>", ownerName != null ? ownerName : "Unknown"));
-                        return;
-                    }
-
-                    // Get or Create Admin Profile
-                    ClaimProfile adminProfile = claimManager.getProfile(org.ayosynk.landClaimPlugin.models.ClaimProfile.ADMIN_PROFILE_ID);
-                    if (adminProfile == null) {
-                        adminProfile = new ClaimProfile(org.ayosynk.landClaimPlugin.models.ClaimProfile.ADMIN_PROFILE_ID, org.ayosynk.landClaimPlugin.models.ClaimProfile.ADMIN_PROFILE_ID, "Admin");
-                        plugin.getCacheManager().getProfileCache().put(adminProfile.getProfileId(), adminProfile);
-                    }
-
-                    adminProfile.addChunk(pos);
-                    claimManager.addToSpatialIndex(pos, adminProfile);
-                    claimManager.saveAndSync(adminProfile);
-
-                    plugin.getVisualizationManager().invalidateCache(adminProfile.getProfileId());
-                    plugin.getHookManager().refreshMapHooks();
-
-                    player.sendMessage(configManager.getMessage("admin-chunk-claimed"));
-                }));
-
-        // /claim admin menu (Player only - opens GUI)
-        manager.command(playerAdminBase.literal("menu")
-                .handler(context -> {
-                    Player player = context.sender().source();
-                    ClaimProfile adminProfile = claimManager.getProfile(org.ayosynk.landClaimPlugin.models.ClaimProfile.ADMIN_PROFILE_ID);
-
-                    if (adminProfile == null) {
-                        adminProfile = new ClaimProfile(org.ayosynk.landClaimPlugin.models.ClaimProfile.ADMIN_PROFILE_ID, org.ayosynk.landClaimPlugin.models.ClaimProfile.ADMIN_PROFILE_ID, "Admin");
-                        plugin.getCacheManager().getProfileCache().put(adminProfile.getProfileId(), adminProfile);
-                        claimManager.saveAndSync(adminProfile);
-                    }
-
-                    final ClaimProfile finalProfile = adminProfile;
-                    FoliaScheduler.runForPlayer(plugin, player, () -> MainMenuGUI.open(player, finalProfile, plugin));
-                }));
-
-        // /claim admin reload (Console + Player)
-        manager.command(adminBase.literal("reload")
-                .handler(context -> {
-                    CommandSender sender = context.sender().source();
+        admin.then(Commands.literal("reload")
+                .executes(ctx -> CommandHandler.runSender(ctx, "landclaim.admin", (plugin, sender) -> {
                     plugin.reloadPlugin();
-                    sender.sendMessage(configManager.getMessage("reloaded"));
-                }));
+                    sender.sendMessage(plugin.getConfigManager().getMessage("reloaded"));
+                })));
+
+        claimRoot.then(admin);
     }
 
-    private void handleAdminAddChunk(Source source, String input) {
-        CommandSender sender = source.source();
-        List<String> tokens = tokenize(input);
+    private enum ChunkOp { ADD, SET, REMOVE }
 
-        if (tokens.isEmpty()) {
-            sender.sendMessage(configManager.getMessage("invalid-command"));
+    private void handleAdminChunkOp(LandClaimPlugin plugin, CommandSourceStack source, String input, ChunkOp op) {
+        CommandSender sender = source.getSender();
+        ConfigManager cm = plugin.getConfigManager();
+        List<String> tokens = tokenize(input);
+        if (tokens.isEmpty() || tokens.size() > 2) {
+            sender.sendMessage(cm.getMessage("invalid-command"));
             return;
         }
 
         String targetInput;
         int amount;
+        boolean allowZero = (op == ChunkOp.SET);
 
         if (tokens.size() == 1) {
-            String token = tokens.get(0);
-            Integer parsedAmount = tryParsePositiveInt(token);
-            if (parsedAmount != null) {
-                amount = parsedAmount;
-                if (sender instanceof Player player) {
-                    targetInput = player.getName();
-                } else {
-                    sender.sendMessage(configManager.getMessage("player-not-found"));
+            Integer parsed = tryParseInt(tokens.get(0), allowZero);
+            if (parsed != null) {
+                if (!(sender instanceof Player p)) {
+                    sender.sendMessage(cm.getMessage(op == ChunkOp.SET ? "player-not-found" : "player-not-found"));
                     return;
                 }
-            } else {
-                targetInput = token;
+                targetInput = p.getName();
+                amount = parsed;
+            } else if (op != ChunkOp.SET) {
+                targetInput = tokens.get(0);
                 amount = 1;
-            }
-        } else if (tokens.size() == 2) {
-            String token1 = tokens.get(0);
-            String token2 = tokens.get(1);
-            Integer amountFromToken1 = tryParsePositiveInt(token1);
-            Integer amountFromToken2 = tryParsePositiveInt(token2);
-
-            if (amountFromToken2 != null && amountFromToken1 == null) {
-                targetInput = token1;
-                amount = amountFromToken2;
-            } else if (amountFromToken1 != null && amountFromToken2 == null) {
-                targetInput = token2;
-                amount = amountFromToken1;
-            } else if (amountFromToken1 != null && amountFromToken2 != null) {
-                targetInput = token1;
-                amount = amountFromToken2;
             } else {
-                sender.sendMessage(configManager.getMessage("invalid-command"));
+                sender.sendMessage(cm.getMessage("invalid-command"));
                 return;
             }
         } else {
-            sender.sendMessage(configManager.getMessage("invalid-command"));
-            return;
+            Integer a1 = tryParseInt(tokens.get(0), allowZero);
+            Integer a2 = tryParseInt(tokens.get(1), allowZero);
+            if (a2 != null && a1 == null) {
+                targetInput = tokens.get(0);
+                amount = a2;
+            } else if (a1 != null && a2 == null) {
+                targetInput = tokens.get(1);
+                amount = a1;
+            } else if (a1 != null) {
+                targetInput = tokens.get(0);
+                amount = a2;
+            } else {
+                sender.sendMessage(cm.getMessage("invalid-command"));
+                return;
+            }
         }
 
-        List<OfflinePlayer> targets = resolveTargets(source, targetInput);
+        List<OfflinePlayer> targets = resolveTargets(plugin, source, targetInput);
         if (targets.isEmpty()) {
-            sender.sendMessage(configManager.getMessage("player-not-found"));
+            sender.sendMessage(cm.getMessage("player-not-found"));
             return;
         }
 
-        adminAddChunk(sender, amount, targets);
+        switch (op) {
+            case ADD -> modifyBonusChunks(plugin, sender, targets,
+                    prev -> prev + amount,
+                    (target, limit) -> sender.sendMessage(cm.getMessage("admin-add-chunk-success",
+                            "<amount>", String.valueOf(amount),
+                            "<player>", targetName(target))));
+            case SET -> modifyBonusChunks(plugin, sender, targets,
+                    prev -> amount,
+                    (target, limit) -> sender.sendMessage(cm.getMessage("admin-set-chunk-success",
+                            "<amount>", String.valueOf(amount),
+                            "<player>", targetName(target),
+                            "<limit>", String.valueOf(limit))));
+            case REMOVE -> modifyBonusChunks(plugin, sender, targets,
+                    prev -> Math.max(0, prev - amount),
+                    (target, limit) -> sender.sendMessage(cm.getMessage("admin-remove-chunk-success",
+                            "<amount>", String.valueOf(amount),
+                            "<player>", targetName(target),
+                            "<limit>", String.valueOf(limit))));
+        }
     }
 
-    private void handleAdminSetChunk(Source source, String input) {
-        CommandSender sender = source.source();
+    private void handleAdminResetChunk(LandClaimPlugin plugin, CommandSourceStack source, String input) {
+        CommandSender sender = source.getSender();
+        ConfigManager cm = plugin.getConfigManager();
         List<String> tokens = tokenize(input);
-
-        if (tokens.isEmpty()) {
-            sender.sendMessage(configManager.getMessage("invalid-command"));
-            return;
-        }
-
-        String targetInput;
-        int amount;
-
-        if (tokens.size() == 1) {
-            String token = tokens.get(0);
-            Integer parsedAmount = tryParseNonNegativeInt(token);
-            if (parsedAmount != null) {
-                amount = parsedAmount;
-                if (sender instanceof Player player) {
-                    targetInput = player.getName();
-                } else {
-                    sender.sendMessage(configManager.getMessage("player-not-found"));
-                    return;
-                }
-            } else {
-                sender.sendMessage(configManager.getMessage("invalid-command"));
-                return;
-            }
-        } else if (tokens.size() == 2) {
-            String token1 = tokens.get(0);
-            String token2 = tokens.get(1);
-            Integer amountFromToken1 = tryParseNonNegativeInt(token1);
-            Integer amountFromToken2 = tryParseNonNegativeInt(token2);
-
-            if (amountFromToken2 != null && amountFromToken1 == null) {
-                targetInput = token1;
-                amount = amountFromToken2;
-            } else if (amountFromToken1 != null && amountFromToken2 == null) {
-                targetInput = token2;
-                amount = amountFromToken1;
-            } else if (amountFromToken1 != null && amountFromToken2 != null) {
-                targetInput = token1;
-                amount = amountFromToken2;
-            } else {
-                sender.sendMessage(configManager.getMessage("invalid-command"));
-                return;
-            }
-        } else {
-            sender.sendMessage(configManager.getMessage("invalid-command"));
-            return;
-        }
-
-        List<OfflinePlayer> targets = resolveTargets(source, targetInput);
-        if (targets.isEmpty()) {
-            sender.sendMessage(configManager.getMessage("player-not-found"));
-            return;
-        }
-
-        adminSetChunk(sender, amount, targets);
-    }
-
-    private void handleAdminRemoveChunk(Source source, String input) {
-        CommandSender sender = source.source();
-        List<String> tokens = tokenize(input);
-
-        if (tokens.isEmpty()) {
-            sender.sendMessage(configManager.getMessage("invalid-command"));
-            return;
-        }
-
-        String targetInput;
-        int amount;
-
-        if (tokens.size() == 1) {
-            String token = tokens.get(0);
-            Integer parsedAmount = tryParsePositiveInt(token);
-            if (parsedAmount != null) {
-                amount = parsedAmount;
-                if (sender instanceof Player player) {
-                    targetInput = player.getName();
-                } else {
-                    sender.sendMessage(configManager.getMessage("player-not-found"));
-                    return;
-                }
-            } else {
-                targetInput = token;
-                amount = 1;
-            }
-        } else if (tokens.size() == 2) {
-            String token1 = tokens.get(0);
-            String token2 = tokens.get(1);
-            Integer amountFromToken1 = tryParsePositiveInt(token1);
-            Integer amountFromToken2 = tryParsePositiveInt(token2);
-
-            if (amountFromToken2 != null && amountFromToken1 == null) {
-                targetInput = token1;
-                amount = amountFromToken2;
-            } else if (amountFromToken1 != null && amountFromToken2 == null) {
-                targetInput = token2;
-                amount = amountFromToken1;
-            } else if (amountFromToken1 != null && amountFromToken2 != null) {
-                targetInput = token1;
-                amount = amountFromToken2;
-            } else {
-                sender.sendMessage(configManager.getMessage("invalid-command"));
-                return;
-            }
-        } else {
-            sender.sendMessage(configManager.getMessage("invalid-command"));
-            return;
-        }
-
-        List<OfflinePlayer> targets = resolveTargets(source, targetInput);
-        if (targets.isEmpty()) {
-            sender.sendMessage(configManager.getMessage("player-not-found"));
-            return;
-        }
-
-        adminRemoveChunk(sender, amount, targets);
-    }
-
-    private void handleAdminResetChunk(Source source, String input) {
-        CommandSender sender = source.source();
-        List<String> tokens = tokenize(input);
-
         String targetInput;
         if (tokens.isEmpty()) {
-            if (sender instanceof Player player) {
-                targetInput = player.getName();
-            } else {
-                sender.sendMessage(configManager.getMessage("invalid-command"));
+            if (!(sender instanceof Player p)) {
+                sender.sendMessage(cm.getMessage("invalid-command"));
                 return;
             }
+            targetInput = p.getName();
         } else if (tokens.size() == 1) {
             targetInput = tokens.get(0);
         } else {
-            sender.sendMessage(configManager.getMessage("invalid-command"));
+            sender.sendMessage(cm.getMessage("invalid-command"));
             return;
         }
 
-        List<OfflinePlayer> targets = resolveTargets(source, targetInput);
+        List<OfflinePlayer> targets = resolveTargets(plugin, source, targetInput);
         if (targets.isEmpty()) {
-            sender.sendMessage(configManager.getMessage("player-not-found"));
+            sender.sendMessage(cm.getMessage("player-not-found"));
             return;
         }
-
-        adminResetChunk(sender, targets);
+        modifyBonusChunks(plugin, sender, targets,
+                prev -> 0,
+                (target, limit) -> sender.sendMessage(cm.getMessage("admin-reset-chunk-success",
+                        "<player>", targetName(target),
+                        "<limit>", String.valueOf(limit))));
     }
 
-    private void handleAdminDecayExempt(Source source, String input) {
-        CommandSender sender = source.source();
-        List<String> tokens = tokenize(input);
+    private void modifyBonusChunks(LandClaimPlugin plugin, CommandSender sender, List<OfflinePlayer> targets,
+            IntUnaryOperator updater, BiConsumer<OfflinePlayer, Integer> feedback) {
+        ConfigManager cm = plugin.getConfigManager();
+        ClaimManager claimManager = plugin.getClaimManager();
+        FoliaScheduler.runAsync(plugin, () -> {
+            for (OfflinePlayer target : targets) {
+                if (target == null || target.getUniqueId() == null) continue;
+                UUID targetId = target.getUniqueId();
+                ClaimPlayer claimPlayer = plugin.getCacheManager().getPlayerCache().getIfPresent(targetId);
+                boolean inCache = claimPlayer != null;
+                if (!inCache) {
+                    try {
+                        claimPlayer = plugin.getDatabaseManager().getPlayerDao().getPlayer(targetId).join();
+                    } catch (Exception e) {
+                        plugin.getLogger().severe("Failed to load player data for admin chunk edit: " + e.getMessage());
+                        sender.sendMessage(cm.getMessage("player-not-found"));
+                        continue;
+                    }
+                }
+                if (claimPlayer == null) {
+                    claimPlayer = new ClaimPlayer(targetId);
+                }
+                claimPlayer.setBonusClaimBlocks(updater.applyAsInt(claimPlayer.getBonusClaimBlocks()));
+                plugin.getDatabaseManager().getPlayerDao().savePlayer(claimPlayer).join();
+                if (inCache) {
+                    plugin.getCacheManager().getPlayerCache().put(targetId, claimPlayer);
+                }
+                int totalLimit = claimManager.getClaimLimit(targetId);
+                feedback.accept(target, totalLimit);
+            }
+        });
+    }
 
-        if (tokens.isEmpty()) {
-            sender.sendMessage(configManager.getMessage("invalid-command"));
+    private void handleAdminDecayExempt(LandClaimPlugin plugin, CommandSourceStack source, String input) {
+        CommandSender sender = source.getSender();
+        ConfigManager cm = plugin.getConfigManager();
+        List<String> tokens = tokenize(input);
+        if (tokens.isEmpty() || tokens.size() > 2) {
+            sender.sendMessage(cm.getMessage("invalid-command"));
             return;
         }
-
-        String target = tokens.get(0);
-        Boolean state = null;
-
+        String targetInput = tokens.get(0);
+        Boolean explicitState = null;
         if (tokens.size() == 2) {
-            String stateStr = tokens.get(1);
-            if (stateStr.equalsIgnoreCase("true")) {
-                state = Boolean.TRUE;
-            } else if (stateStr.equalsIgnoreCase("false")) {
-                state = Boolean.FALSE;
-            } else {
-                sender.sendMessage(configManager.getMessage("invalid-command"));
+            if ("true".equalsIgnoreCase(tokens.get(1))) explicitState = Boolean.TRUE;
+            else if ("false".equalsIgnoreCase(tokens.get(1))) explicitState = Boolean.FALSE;
+            else {
+                sender.sendMessage(cm.getMessage("invalid-command"));
                 return;
             }
-        } else if (tokens.size() > 2) {
-            sender.sendMessage(configManager.getMessage("invalid-command"));
+        }
+        List<OfflinePlayer> targets = resolveTargets(plugin, source, targetInput);
+        if (targets.isEmpty()) {
+            sender.sendMessage(cm.getMessage("player-not-found"));
+            return;
+        }
+        final Boolean forcedState = explicitState;
+        for (OfflinePlayer target : targets) {
+            if (target == null || target.getUniqueId() == null) continue;
+            UUID targetId = target.getUniqueId();
+            FoliaScheduler.runAsync(plugin, () -> {
+                boolean currentState = plugin.getClaimDecayManager().isExempt(targetId, null);
+                boolean newState = forcedState != null ? forcedState : !currentState;
+                plugin.getClaimDecayManager().setExempt(targetId, newState);
+                String statusStr = cm.getRawTemplate(
+                        newState ? "admin.decay-status-exempt" : "admin.decay-status-not-exempt");
+                sender.sendMessage(cm.getMessage("admin-decay-exempt-set",
+                        "<player>", targetName(target),
+                        "<status>", statusStr));
+            });
+        }
+    }
+
+    private void adminDecayList(LandClaimPlugin plugin, CommandSender sender) {
+        ConfigManager cm = plugin.getConfigManager();
+        FoliaScheduler.runAsync(plugin, () -> {
+            try {
+                List<UUID> exemptIds = plugin.getDatabaseManager().getPlayerDao().getExemptPlayerIds().join();
+                if (exemptIds.isEmpty()) {
+                    sender.sendMessage(cm.getMessage("admin.decay-list-empty"));
+                    return;
+                }
+                sender.sendMessage(cm.getMessage("admin.decay-list-header",
+                        "<count>", String.valueOf(exemptIds.size())));
+                for (UUID id : exemptIds) {
+                    sender.sendMessage(cm.getMessage("admin.decay-list-entry",
+                            "<player>", escapeMiniMessage(PlayerLookup.resolveName(id)),
+                            "<uuid>", id.toString()));
+                }
+            } catch (Exception e) {
+                plugin.getLogger().severe("Failed to retrieve exempt players list: " + e.getMessage());
+                sender.sendMessage(cm.getMessage("admin.decay-list-error"));
+            }
+        });
+    }
+
+    private void adminEditProfile(LandClaimPlugin plugin, CommandSourceStack source, Player player, String ownerName) {
+        OfflinePlayer target = resolveSinglePlayer(plugin, source, ownerName);
+        if (target == null || target.getUniqueId() == null) {
+            player.sendMessage(plugin.getConfigManager().getMessage("player-not-found"));
+            return;
+        }
+        ClaimProfile profile = plugin.getClaimManager().getProfile(target.getUniqueId());
+        if (profile == null) {
+            player.sendMessage(plugin.getConfigManager().getMessage("no-profile-found"));
+            return;
+        }
+        FoliaScheduler.runForPlayer(plugin, player, () -> MainMenuGUI.open(player, profile, plugin));
+        player.sendMessage(plugin.getConfigManager().getMessage("admin-editing-profile",
+                "<player>", targetName(target)));
+    }
+
+    private void adminTrustList(LandClaimPlugin plugin, CommandSourceStack source, String ownerName) {
+        CommandSender sender = source.getSender();
+        ConfigManager cm = plugin.getConfigManager();
+        OfflinePlayer owner = resolveSinglePlayer(plugin, source, ownerName);
+        if (owner == null || owner.getUniqueId() == null) {
+            sender.sendMessage(cm.getMessage("player-not-found"));
+            return;
+        }
+        FoliaScheduler.runAsync(plugin, () -> {
+            ClaimProfile profile = plugin.getClaimManager().getProfile(owner.getUniqueId());
+            if (profile == null) {
+                sender.sendMessage(cm.getMessage("no-profile-found"));
+                return;
+            }
+            var trusted = profile.getTrustedPlayerFlags();
+            if (trusted.isEmpty()) {
+                sender.sendMessage(cm.getMessage("trust-list-empty"));
+                return;
+            }
+            String safeOwner = escapeMiniMessage(owner.getName() != null ? owner.getName() : ownerName);
+            sender.sendMessage(cm.getMessage("admin.trust-list-header", "<player>", safeOwner));
+            for (UUID trustedId : trusted.keySet()) {
+                sender.sendMessage(cm.getMessage("admin.trust-list-entry",
+                        "<player>", escapeMiniMessage(PlayerLookup.resolveName(trustedId))));
+            }
+        });
+    }
+
+    private void adminTrustWho(LandClaimPlugin plugin, CommandSourceStack source, String playerName) {
+        CommandSender sender = source.getSender();
+        ConfigManager cm = plugin.getConfigManager();
+        OfflinePlayer target = resolveSinglePlayer(plugin, source, playerName);
+        if (target == null || target.getUniqueId() == null) {
+            sender.sendMessage(cm.getMessage("player-not-found"));
+            return;
+        }
+        UUID targetId = target.getUniqueId();
+        FoliaScheduler.runAsync(plugin, () -> {
+            boolean foundAny = false;
+            String safeTarget = escapeMiniMessage(target.getName() != null ? target.getName() : playerName);
+            sender.sendMessage(cm.getMessage("admin.trust-who-header", "<player>", safeTarget));
+            for (ClaimProfile profile : plugin.getCacheManager().getProfileCache().asMap().values()) {
+                if (profile.isTrusted(targetId)) {
+                    foundAny = true;
+                    sender.sendMessage(cm.getMessage("admin.trust-who-entry",
+                            "<claim>", escapeMiniMessage(profile.getDisplayOwnerName())));
+                }
+            }
+            if (!foundAny) {
+                sender.sendMessage(cm.getMessage("admin.trust-who-empty"));
+            }
+        });
+    }
+
+    private void adminSetAlias(LandClaimPlugin plugin, CommandSender sender, String claimName, String alias) {
+        ConfigManager cm = plugin.getConfigManager();
+        FoliaScheduler.runAsync(plugin, () -> {
+            ClaimProfile profile = plugin.getClaimManager().getProfileByNameOrOwner(claimName);
+            if (profile == null) {
+                sender.sendMessage(cm.getMessage("no-profile-found"));
+                return;
+            }
+            String safeClaim = escapeMiniMessage(profile.getName());
+            if ("reset".equalsIgnoreCase(alias) || "none".equalsIgnoreCase(alias)) {
+                profile.setOwnerAlias(null);
+                sender.sendMessage(cm.getMessage("admin.alias-reset", "<claim>", safeClaim));
+            } else {
+                profile.setOwnerAlias(alias);
+                sender.sendMessage(cm.getMessage("admin.alias-set",
+                        "<claim>", safeClaim, "<alias>", escapeMiniMessage(alias)));
+            }
+            plugin.getDatabaseManager().getProfileDao().saveProfile(profile);
+        });
+    }
+
+    private void adminClaimCurrentChunk(LandClaimPlugin plugin, Player player) {
+        ClaimManager claimManager = plugin.getClaimManager();
+        ConfigManager cm = plugin.getConfigManager();
+        ChunkPosition pos = new ChunkPosition(player.getLocation());
+
+        if (claimManager.isChunkClaimed(pos)) {
+            UUID ownerId = claimManager.getChunkOwner(pos);
+            ClaimProfile existingProfile = claimManager.getProfile(ownerId);
+            String ownerName = existingProfile != null
+                    ? existingProfile.getDisplayOwnerName()
+                    : PlayerLookup.resolveName(ownerId);
+            player.sendMessage(cm.getMessage("admin-already-claimed", "<owner>", ownerName));
             return;
         }
 
-        adminDecayExempt(source, target, state);
+        ClaimProfile adminProfile = claimManager.getProfile(ClaimProfile.ADMIN_PROFILE_ID);
+        if (adminProfile == null) {
+            adminProfile = new ClaimProfile(ClaimProfile.ADMIN_PROFILE_ID, ClaimProfile.ADMIN_PROFILE_ID, "Admin");
+            plugin.getCacheManager().getProfileCache().put(adminProfile.getProfileId(), adminProfile);
+        }
+        adminProfile.addChunk(pos);
+        claimManager.addToSpatialIndex(pos, adminProfile);
+        claimManager.saveAndSync(adminProfile);
+        plugin.getVisualizationManager().invalidateCache(adminProfile.getProfileId());
+        plugin.getHookManager().refreshMapHooks();
+        player.sendMessage(cm.getMessage("admin-chunk-claimed"));
     }
 
-    private List<String> tokenize(String input) {
-        if (input == null || input.isBlank()) {
-            return List.of();
+    private void adminOpenMenu(LandClaimPlugin plugin, Player player) {
+        ClaimManager claimManager = plugin.getClaimManager();
+        ClaimProfile adminProfile = claimManager.getProfile(ClaimProfile.ADMIN_PROFILE_ID);
+        if (adminProfile == null) {
+            adminProfile = new ClaimProfile(ClaimProfile.ADMIN_PROFILE_ID, ClaimProfile.ADMIN_PROFILE_ID, "Admin");
+            plugin.getCacheManager().getProfileCache().put(adminProfile.getProfileId(), adminProfile);
+            claimManager.saveAndSync(adminProfile);
         }
-        List<String> tokens = new ArrayList<>();
-        StringBuilder current = new StringBuilder();
-        boolean inBracket = false;
-        for (int i = 0; i < input.length(); i++) {
-            char c = input.charAt(i);
-            if (c == '[') {
-                inBracket = true;
-                current.append(c);
-            } else if (c == ']') {
-                inBracket = false;
-                current.append(c);
-            } else if (Character.isWhitespace(c) && !inBracket) {
-                if (current.length() > 0) {
-                    tokens.add(current.toString());
-                    current.setLength(0);
-                }
-            } else {
-                current.append(c);
+        final ClaimProfile finalProfile = adminProfile;
+        FoliaScheduler.runForPlayer(plugin, player, () -> MainMenuGUI.open(player, finalProfile, plugin));
+    }
+
+    private void sendAdminClaimInfo(LandClaimPlugin plugin, Player player) {
+        ChunkPosition pos = new ChunkPosition(player.getLocation().getChunk());
+        ClaimProfile profile = plugin.getClaimManager().getProfileAt(pos);
+        if (profile == null) {
+            player.sendMessage(plugin.getConfigManager().getMessage("not-in-claim"));
+            return;
+        }
+        player.sendMessage(plugin.getConfigManager().getMessage("admin-claim-info-owned-by",
+                "<owner>", profile.getDisplayOwnerName(),
+                "<uuid>", profile.getProfileId().toString()));
+        player.sendMessage(plugin.getConfigManager().getMessage("admin-claim-info-id",
+                "<id>", profile.getName()));
+    }
+
+    private void adminUnclaimCurrentChunk(LandClaimPlugin plugin, Player player) {
+        FoliaScheduler.runForPlayer(plugin, player, () -> {
+            Chunk chunk = player.getLocation().getChunk();
+            ChunkPosition pos = new ChunkPosition(chunk);
+            ClaimProfile profile = plugin.getClaimManager().getProfileAt(pos);
+            if (profile == null) {
+                player.sendMessage(plugin.getConfigManager().getMessage("not-in-claim"));
+                return;
             }
-        }
-        if (current.length() > 0) {
-            tokens.add(current.toString());
-        }
-        return tokens;
+            if (plugin.getClaimManager().unclaimChunk(chunk)) {
+                player.sendMessage(plugin.getConfigManager().getMessage("admin-bypassed-unclaim"));
+            }
+        });
     }
 
-    private List<OfflinePlayer> resolveTargets(Source source, String input) {
-        CommandSender sender = source != null ? source.source() : null;
-        return resolveTargets(source, sender, input);
-    }
+    // --- Target / Selector / Token helpers ---
 
-    private List<OfflinePlayer> resolveTargets(CommandSender sender, String input) {
-        return resolveTargets(null, sender, input);
-    }
-
-    private List<OfflinePlayer> resolveTargets(Source source, CommandSender sender, String input) {
-        if (input == null || input.isBlank()) {
-            return List.of();
-        }
-
-        CommandSourceStack stack = source != null ? source.stack() : null;
+    private List<OfflinePlayer> resolveTargets(LandClaimPlugin plugin, CommandSourceStack stack, String input) {
+        if (input == null || input.isBlank()) return List.of();
+        CommandSender sender = stack != null ? stack.getSender() : null;
         Location location = stack != null ? stack.getLocation() : null;
         Entity executor = stack != null ? stack.getExecutor() : null;
 
         if (input.startsWith("@")) {
             CommandSender effectiveSender = sender;
-            if (executor instanceof Player playerExecutor) {
-                effectiveSender = playerExecutor;
-            } else if (sender instanceof ProxiedCommandSender pcs && pcs.getCallee() instanceof Player playerCallee) {
-                effectiveSender = playerCallee;
-            }
+            if (executor instanceof Player p) effectiveSender = p;
+            else if (sender instanceof ProxiedCommandSender pcs && pcs.getCallee() instanceof Player p) effectiveSender = p;
 
-            List<OfflinePlayer> selected = selectEntitiesSafely(effectiveSender, input);
-            if (!selected.isEmpty()) {
-                return selected;
-            }
+            List<OfflinePlayer> selected = selectEntitiesSafely(plugin, effectiveSender, input);
+            if (!selected.isEmpty()) return selected;
 
-            if (input.equalsIgnoreCase("@s")) {
-                if (executor instanceof Player playerExecutor) {
-                    return List.of(playerExecutor);
-                }
-                if (sender instanceof Player p) {
-                    return List.of(p);
-                }
-                if (sender instanceof ProxiedCommandSender pcs && pcs.getCallee() instanceof Player p) {
-                    return List.of(p);
-                }
+            if ("@s".equalsIgnoreCase(input)) {
+                if (executor instanceof Player p) return List.of(p);
+                if (sender instanceof Player p) return List.of(p);
+                if (sender instanceof ProxiedCommandSender pcs && pcs.getCallee() instanceof Player p) return List.of(p);
+                Player nearest = findNearestPlayer(location);
+                return nearest != null ? List.of(nearest) : List.of();
+            } else if ("@p".equalsIgnoreCase(input) || "@nearest".equalsIgnoreCase(input)) {
                 if (location != null && location.getWorld() != null) {
                     Player nearest = findNearestPlayer(location);
-                    if (nearest != null) {
-                        return List.of(nearest);
-                    }
+                    if (nearest != null) return List.of(nearest);
                 }
+                if (sender instanceof Player p) return List.of(p);
                 Player first = Bukkit.getOnlinePlayers().stream().findFirst().orElse(null);
                 return first != null ? List.of(first) : List.of();
-            } else if (input.equalsIgnoreCase("@p") || input.equalsIgnoreCase("@nearest")) {
-                if (location != null && location.getWorld() != null) {
-                    Player nearest = findNearestPlayer(location);
-                    if (nearest != null) {
-                        return List.of(nearest);
-                    }
-                }
-                if (sender instanceof Player p) {
-                    return List.of(p);
-                }
-                Player first = Bukkit.getOnlinePlayers().stream().findFirst().orElse(null);
-                return first != null ? List.of(first) : List.of();
-            } else if (input.equalsIgnoreCase("@a")) {
+            } else if ("@a".equalsIgnoreCase(input)) {
                 return new ArrayList<>(Bukkit.getOnlinePlayers());
-            } else if (input.equalsIgnoreCase("@r")) {
+            } else if ("@r".equalsIgnoreCase(input)) {
                 var online = new ArrayList<>(Bukkit.getOnlinePlayers());
                 if (!online.isEmpty()) {
                     return List.of(online.get(new Random().nextInt(online.size())));
@@ -563,34 +569,30 @@ public class AdminCommand implements LandClaimCommand {
         }
 
         Player onlinePlayer = Bukkit.getPlayerExact(input);
-        if (onlinePlayer != null) {
-            return List.of(onlinePlayer);
-        }
+        if (onlinePlayer != null) return List.of(onlinePlayer);
 
         try {
             UUID uuid = UUID.fromString(input);
             OfflinePlayer op = Bukkit.getOfflinePlayer(uuid);
-            if (op.hasPlayedBefore() || op.isOnline()) {
-                return List.of(op);
-            }
-        } catch (IllegalArgumentException ignored) {}
+            if (op.hasPlayedBefore() || op.isOnline()) return List.of(op);
+        } catch (IllegalArgumentException ignored) {
+        }
 
-        @SuppressWarnings("deprecation")
+        UUID cachedUuid = PlayerLookup.resolveCachedUuid(input);
+        if (cachedUuid != null) {
+            return List.of(Bukkit.getOfflinePlayer(cachedUuid));
+        }
+
         OfflinePlayer offlinePlayer = Bukkit.getOfflinePlayer(input);
         if (offlinePlayer != null && (offlinePlayer.hasPlayedBefore() || offlinePlayer.isOnline())) {
             return List.of(offlinePlayer);
         }
-
         return List.of();
     }
 
-    private List<OfflinePlayer> selectEntitiesSafely(CommandSender sender, String selector) {
-        if (sender == null) {
-            return List.of();
-        }
-        if (Bukkit.isPrimaryThread()) {
-            return doSelectEntities(sender, selector);
-        }
+    private List<OfflinePlayer> selectEntitiesSafely(LandClaimPlugin plugin, CommandSender sender, String selector) {
+        if (sender == null) return List.of();
+        if (Bukkit.isPrimaryThread()) return doSelectEntities(sender, selector);
         CompletableFuture<List<OfflinePlayer>> future = new CompletableFuture<>();
         FoliaScheduler.runTask(plugin, () -> {
             try {
@@ -611,9 +613,7 @@ public class AdminCommand implements LandClaimCommand {
             List<Entity> entities = Bukkit.selectEntities(sender, selector);
             List<OfflinePlayer> players = new ArrayList<>();
             for (Entity entity : entities) {
-                if (entity instanceof Player player) {
-                    players.add(player);
-                }
+                if (entity instanceof Player player) players.add(player);
             }
             return players;
         } catch (Throwable ignored) {
@@ -636,389 +636,56 @@ public class AdminCommand implements LandClaimCommand {
                 }
             }
         }
-        if (nearest != null) {
-            return nearest;
-        }
-        return Bukkit.getOnlinePlayers().stream().findFirst().orElse(null);
+        return nearest != null ? nearest : Bukkit.getOnlinePlayers().stream().findFirst().orElse(null);
     }
 
-    private OfflinePlayer resolveSinglePlayer(Source source, String input) {
-        List<OfflinePlayer> targets = resolveTargets(source, input);
+    private OfflinePlayer resolveSinglePlayer(LandClaimPlugin plugin, CommandSourceStack source, String input) {
+        List<OfflinePlayer> targets = resolveTargets(plugin, source, input);
         return targets.isEmpty() ? null : targets.get(0);
     }
 
-    private OfflinePlayer resolveSinglePlayer(CommandSender sender, String input) {
-        List<OfflinePlayer> targets = resolveTargets(sender, input);
-        return targets.isEmpty() ? null : targets.get(0);
-    }
-
-    private Integer tryParsePositiveInt(String input) {
-        if (input == null) return null;
-        try {
-            int val = Integer.parseInt(input);
-            return val > 0 ? val : null;
-        } catch (NumberFormatException ignored) {
-            return null;
-        }
-    }
-
-    private Integer tryParseNonNegativeInt(String input) {
-        if (input == null) return null;
-        try {
-            int val = Integer.parseInt(input);
-            return val >= 0 ? val : null;
-        } catch (NumberFormatException ignored) {
-            return null;
-        }
-    }
-
-    private void adminAddChunk(CommandSender sender, int amount, List<OfflinePlayer> targets) {
-        FoliaScheduler.runAsync(plugin, () -> {
-            for (OfflinePlayer target : targets) {
-                if (target == null || target.getUniqueId() == null) continue;
-
-                UUID targetId = target.getUniqueId();
-                ClaimPlayer claimPlayer = plugin.getCacheManager().getPlayerCache().getIfPresent(targetId);
-                boolean inCache = claimPlayer != null;
-
-                if (!inCache) {
-                    try {
-                        claimPlayer = plugin.getDatabaseManager().getPlayerDao().getPlayer(targetId).join();
-                    } catch (Exception e) {
-                        plugin.getLogger().severe("Failed to load player data for admin add chunk: " + e.getMessage());
-                        sender.sendMessage(configManager.getMessage("player-not-found"));
-                        continue;
-                    }
+    private List<String> tokenize(String input) {
+        if (input == null || input.isBlank()) return List.of();
+        List<String> tokens = new ArrayList<>();
+        StringBuilder current = new StringBuilder();
+        boolean inBracket = false;
+        for (int i = 0; i < input.length(); i++) {
+            char c = input.charAt(i);
+            if (c == '[') {
+                inBracket = true;
+                current.append(c);
+            } else if (c == ']') {
+                inBracket = false;
+                current.append(c);
+            } else if (Character.isWhitespace(c) && !inBracket) {
+                if (current.length() > 0) {
+                    tokens.add(current.toString());
+                    current.setLength(0);
                 }
-
-                if (claimPlayer == null) {
-                    claimPlayer = new ClaimPlayer(targetId);
-                }
-
-                claimPlayer.setBonusClaimBlocks(claimPlayer.getBonusClaimBlocks() + amount);
-                plugin.getDatabaseManager().getPlayerDao().savePlayer(claimPlayer).join();
-
-                if (inCache) {
-                    plugin.getCacheManager().getPlayerCache().put(targetId, claimPlayer);
-                }
-
-                sender.sendMessage(configManager.getMessage("admin-add-chunk-success", "<amount>", String.valueOf(amount), "<player>", target.getName() != null ? target.getName() : targetId.toString()));
-            }
-        });
-    }
-
-    private void adminSetChunk(CommandSender sender, int amount, List<OfflinePlayer> targets) {
-        FoliaScheduler.runAsync(plugin, () -> {
-            for (OfflinePlayer target : targets) {
-                if (target == null || target.getUniqueId() == null) continue;
-
-                UUID targetId = target.getUniqueId();
-                ClaimPlayer claimPlayer = plugin.getCacheManager().getPlayerCache().getIfPresent(targetId);
-                boolean inCache = claimPlayer != null;
-
-                if (!inCache) {
-                    try {
-                        claimPlayer = plugin.getDatabaseManager().getPlayerDao().getPlayer(targetId).join();
-                    } catch (Exception e) {
-                        plugin.getLogger().severe("Failed to load player data for admin set chunk: " + e.getMessage());
-                        sender.sendMessage(configManager.getMessage("player-not-found"));
-                        continue;
-                    }
-                }
-
-                if (claimPlayer == null) {
-                    claimPlayer = new ClaimPlayer(targetId);
-                }
-
-                claimPlayer.setBonusClaimBlocks(amount);
-                plugin.getDatabaseManager().getPlayerDao().savePlayer(claimPlayer).join();
-
-                if (inCache) {
-                    plugin.getCacheManager().getPlayerCache().put(targetId, claimPlayer);
-                }
-
-                int totalLimit = claimManager.getClaimLimit(targetId);
-                sender.sendMessage(configManager.getMessage("admin-set-chunk-success",
-                        "<amount>", String.valueOf(amount),
-                        "<player>", target.getName() != null ? target.getName() : targetId.toString(),
-                        "<limit>", String.valueOf(totalLimit)));
-            }
-        });
-    }
-
-    private void adminRemoveChunk(CommandSender sender, int amount, List<OfflinePlayer> targets) {
-        FoliaScheduler.runAsync(plugin, () -> {
-            for (OfflinePlayer target : targets) {
-                if (target == null || target.getUniqueId() == null) continue;
-
-                UUID targetId = target.getUniqueId();
-                ClaimPlayer claimPlayer = plugin.getCacheManager().getPlayerCache().getIfPresent(targetId);
-                boolean inCache = claimPlayer != null;
-
-                if (!inCache) {
-                    try {
-                        claimPlayer = plugin.getDatabaseManager().getPlayerDao().getPlayer(targetId).join();
-                    } catch (Exception e) {
-                        plugin.getLogger().severe("Failed to load player data for admin remove chunk: " + e.getMessage());
-                        sender.sendMessage(configManager.getMessage("player-not-found"));
-                        continue;
-                    }
-                }
-
-                if (claimPlayer == null) {
-                    claimPlayer = new ClaimPlayer(targetId);
-                }
-
-                int newBonus = Math.max(0, claimPlayer.getBonusClaimBlocks() - amount);
-                claimPlayer.setBonusClaimBlocks(newBonus);
-                plugin.getDatabaseManager().getPlayerDao().savePlayer(claimPlayer).join();
-
-                if (inCache) {
-                    plugin.getCacheManager().getPlayerCache().put(targetId, claimPlayer);
-                }
-
-                int totalLimit = claimManager.getClaimLimit(targetId);
-                sender.sendMessage(configManager.getMessage("admin-remove-chunk-success",
-                        "<amount>", String.valueOf(amount),
-                        "<player>", target.getName() != null ? target.getName() : targetId.toString(),
-                        "<limit>", String.valueOf(totalLimit)));
-            }
-        });
-    }
-
-    private void adminResetChunk(CommandSender sender, List<OfflinePlayer> targets) {
-        FoliaScheduler.runAsync(plugin, () -> {
-            for (OfflinePlayer target : targets) {
-                if (target == null || target.getUniqueId() == null) continue;
-
-                UUID targetId = target.getUniqueId();
-                ClaimPlayer claimPlayer = plugin.getCacheManager().getPlayerCache().getIfPresent(targetId);
-                boolean inCache = claimPlayer != null;
-
-                if (!inCache) {
-                    try {
-                        claimPlayer = plugin.getDatabaseManager().getPlayerDao().getPlayer(targetId).join();
-                    } catch (Exception e) {
-                        plugin.getLogger().severe("Failed to load player data for admin reset chunk: " + e.getMessage());
-                        sender.sendMessage(configManager.getMessage("player-not-found"));
-                        continue;
-                    }
-                }
-
-                if (claimPlayer == null) {
-                    claimPlayer = new ClaimPlayer(targetId);
-                }
-
-                claimPlayer.setBonusClaimBlocks(0);
-                plugin.getDatabaseManager().getPlayerDao().savePlayer(claimPlayer).join();
-
-                if (inCache) {
-                    plugin.getCacheManager().getPlayerCache().put(targetId, claimPlayer);
-                }
-
-                int totalLimit = claimManager.getClaimLimit(targetId);
-                sender.sendMessage(configManager.getMessage("admin-reset-chunk-success",
-                        "<player>", target.getName() != null ? target.getName() : targetId.toString(),
-                        "<limit>", String.valueOf(totalLimit)));
-            }
-        });
-    }
-
-    private void sendAdminClaimInfo(Player player) {
-        ChunkPosition pos = new ChunkPosition(player.getLocation().getChunk());
-        ClaimProfile profile = claimManager.getProfileAt(pos);
-
-        if (profile == null) {
-            player.sendMessage(configManager.getMessage("not-in-claim"));
-            return;
-        }
-        String ownerName = profile.getDisplayOwnerName();
-
-        player.sendMessage(
-                configManager.getMessage("admin-claim-info-owned-by", "<owner>", ownerName, "<uuid>",
-                        profile.getProfileId().toString()));
-        player.sendMessage(configManager.getMessage("admin-claim-info-id", "<id>", profile.getName()));
-    }
-
-    private void adminUnclaimCurrentChunk(Player player) {
-        FoliaScheduler.runForPlayer(plugin, player, () -> {
-            Chunk chunk = player.getLocation().getChunk();
-            ChunkPosition pos = new ChunkPosition(chunk);
-
-            ClaimProfile profile = claimManager.getProfileAt(pos);
-            if (profile == null) {
-                player.sendMessage(configManager.getMessage("not-in-claim"));
-                return;
-            }
-
-            if (claimManager.unclaimChunk(chunk)) {
-                player.sendMessage(configManager.getMessage("admin-bypassed-unclaim"));
-            }
-        });
-    }
-
-    private void adminEditProfile(Source source, String ownerName) {
-        CommandSender sender = source.source();
-        if (!(sender instanceof Player player)) {
-            return;
-        }
-        OfflinePlayer target = resolveSinglePlayer(source, ownerName);
-        if (target == null || target.getUniqueId() == null) {
-            player.sendMessage(configManager.getMessage("player-not-found"));
-            return;
-        }
-
-        ClaimProfile profile = claimManager.getProfile(target.getUniqueId());
-        if (profile == null) {
-            player.sendMessage(configManager.getMessage("no-profile-found"));
-            return;
-        }
-
-        MainMenuGUI.open(player, profile, plugin);
-        player.sendMessage(configManager.getMessage("admin-editing-profile", "<player>", target.getName()));
-    }
-
-    private void adminTrustList(Source source, String ownerName) {
-        CommandSender sender = source.source();
-        OfflinePlayer owner = resolveSinglePlayer(source, ownerName);
-        if (owner == null || owner.getUniqueId() == null) {
-            sender.sendMessage(configManager.getMessage("player-not-found"));
-            return;
-        }
-
-        FoliaScheduler.runAsync(plugin, () -> {
-            ClaimProfile profile = claimManager.getProfile(owner.getUniqueId());
-            if (profile == null) {
-                sender.sendMessage(configManager.getMessage("no-profile-found"));
-                return;
-            }
-
-            var trusted = profile.getTrustedPlayerFlags();
-            if (trusted.isEmpty()) {
-                sender.sendMessage(configManager.getMessage("trust-list-empty"));
-                return;
-            }
-
-            String safeOwnerName = escapeMiniMessage(owner.getName() != null ? owner.getName() : ownerName);
-            sender.sendMessage(configManager.getMessage("admin.trust-list-header", "<player>", safeOwnerName));
-            for (UUID trustedId : trusted.keySet()) {
-                String name = Bukkit.getOfflinePlayer(trustedId).getName();
-                if (name == null) name = trustedId.toString();
-                sender.sendMessage(configManager.getMessage("admin.trust-list-entry", "<player>", escapeMiniMessage(name)));
-            }
-        });
-    }
-
-    private void adminTrustWho(Source source, String playerName) {
-        CommandSender sender = source.source();
-        OfflinePlayer target = resolveSinglePlayer(source, playerName);
-        if (target == null || target.getUniqueId() == null) {
-            sender.sendMessage(configManager.getMessage("player-not-found"));
-            return;
-        }
-
-        UUID targetId = target.getUniqueId();
-        FoliaScheduler.runAsync(plugin, () -> {
-            boolean foundAny = false;
-            String safeTargetName = escapeMiniMessage(target.getName() != null ? target.getName() : playerName);
-            sender.sendMessage(configManager.getMessage("admin.trust-who-header", "<player>", safeTargetName));
-
-            for (ClaimProfile profile : plugin.getCacheManager().getProfileCache().asMap().values()) {
-                if (profile.isTrusted(targetId)) {
-                    foundAny = true;
-                    sender.sendMessage(configManager.getMessage("admin.trust-who-entry",
-                            "<claim>", escapeMiniMessage(profile.getDisplayOwnerName())));
-                }
-            }
-
-            if (!foundAny) {
-                sender.sendMessage(configManager.getMessage("admin.trust-who-empty"));
-            }
-        });
-    }
-
-    private void adminDecayExempt(Source source, String playerName, Boolean explicitState) {
-        CommandSender sender = source.source();
-        List<OfflinePlayer> targets = resolveTargets(source, playerName);
-        if (targets.isEmpty()) {
-            sender.sendMessage(configManager.getMessage("player-not-found"));
-            return;
-        }
-
-        for (OfflinePlayer target : targets) {
-            if (target == null || target.getUniqueId() == null) continue;
-            UUID targetId = target.getUniqueId();
-            FoliaScheduler.runAsync(plugin, () -> {
-                boolean currentState = plugin.getClaimDecayManager().isExempt(targetId, null);
-                boolean newState = explicitState != null ? explicitState : !currentState;
-                plugin.getClaimDecayManager().setExempt(targetId, newState);
-
-                String targetDisplayName = target.getName() != null ? target.getName() : targetId.toString();
-                String statusStr = configManager.getRawTemplate(
-                        newState ? "admin.decay-status-exempt" : "admin.decay-status-not-exempt");
-                sender.sendMessage(configManager.getMessage("admin-decay-exempt-set",
-                        "<player>", targetDisplayName,
-                        "<status>", statusStr));
-            });
-        }
-    }
-
-    private void adminDecayList(CommandSender sender) {
-        FoliaScheduler.runAsync(plugin, () -> {
-            try {
-                List<UUID> exemptIds = plugin.getDatabaseManager().getPlayerDao().getExemptPlayerIds().join();
-                if (exemptIds.isEmpty()) {
-                    sender.sendMessage(configManager.getMessage("admin.decay-list-empty"));
-                    return;
-                }
-
-                sender.sendMessage(configManager.getMessage("admin.decay-list-header",
-                        "<count>", String.valueOf(exemptIds.size())));
-                for (UUID id : exemptIds) {
-                    OfflinePlayer op = Bukkit.getOfflinePlayer(id);
-                    String name = op.getName() != null ? op.getName() : id.toString();
-                    sender.sendMessage(configManager.getMessage("admin.decay-list-entry",
-                            "<player>", escapeMiniMessage(name),
-                            "<uuid>", id.toString()));
-                }
-            } catch (Exception e) {
-                plugin.getLogger().severe("Failed to retrieve exempt players list: " + e.getMessage());
-                sender.sendMessage(configManager.getMessage("admin.decay-list-error"));
-            }
-        });
-    }
-
-    private void adminSetAlias(CommandSender sender, String claimName, String alias) {
-        FoliaScheduler.runAsync(plugin, () -> {
-            ClaimProfile profile = claimManager.getProfileByNameOrOwner(claimName);
-            if (profile == null) {
-                sender.sendMessage(configManager.getMessage("no-profile-found"));
-                return;
-            }
-
-            String safeClaimName = escapeMiniMessage(profile.getName());
-            if (alias.equalsIgnoreCase("reset") || alias.equalsIgnoreCase("none")) {
-                profile.setOwnerAlias(null);
-                sender.sendMessage(configManager.getMessage("admin.alias-reset", "<claim>", safeClaimName));
             } else {
-                profile.setOwnerAlias(alias);
-                String safeAlias = escapeMiniMessage(alias);
-                sender.sendMessage(configManager.getMessage("admin.alias-set",
-                        "<claim>", safeClaimName,
-                        "<alias>", safeAlias));
+                current.append(c);
             }
-
-            plugin.getDatabaseManager().getProfileDao().saveProfile(profile);
-        });
+        }
+        if (current.length() > 0) tokens.add(current.toString());
+        return tokens;
     }
 
-    /**
-     * Escape MiniMessage special characters to prevent injection attacks.
-     */
-    private String escapeMiniMessage(String input) {
+    private Integer tryParseInt(String input, boolean allowZero) {
+        if (input == null) return null;
+        try {
+            int val = Integer.parseInt(input);
+            return (allowZero ? val >= 0 : val > 0) ? val : null;
+        } catch (NumberFormatException ignored) {
+            return null;
+        }
+    }
+
+    private static String targetName(OfflinePlayer target) {
+        return target.getName() != null ? target.getName() : String.valueOf(target.getUniqueId());
+    }
+
+    private static String escapeMiniMessage(String input) {
         if (input == null) return "";
-        return input.replace("\\", "\\\\")
-                    .replace("<", "\\<")
-                    .replace(">", "\\>");
+        return input.replace("\\", "\\\\").replace("<", "\\<").replace(">", "\\>");
     }
 }

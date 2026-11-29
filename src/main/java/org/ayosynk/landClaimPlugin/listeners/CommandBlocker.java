@@ -28,7 +28,11 @@ public class CommandBlocker implements Listener {
         if (player.hasPermission("landclaim.admin"))
             return;
 
-        String command = event.getMessage().split(" ")[0].substring(1).toLowerCase();
+        String raw = event.getMessage();
+        int spaceIdx = raw.indexOf(' ');
+        String label = spaceIdx == -1 ? raw.substring(1) : raw.substring(1, spaceIdx);
+        int colonIdx = label.indexOf(':');
+        String command = (colonIdx != -1 ? label.substring(colonIdx + 1) : label).toLowerCase(java.util.Locale.ROOT);
 
         List<String> blockedCommands = plugin.getConfigManager().getBlockedCommands();
         if (blockedCommands.isEmpty() || !blockedCommands.contains(command)) {

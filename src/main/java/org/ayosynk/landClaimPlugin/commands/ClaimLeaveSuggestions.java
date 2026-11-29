@@ -1,45 +1,43 @@
 package org.ayosynk.landClaimPlugin.commands;
 
+import com.mojang.brigadier.suggestion.SuggestionProvider;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
 import org.ayosynk.landClaimPlugin.LandClaimPlugin;
 import org.ayosynk.landClaimPlugin.models.ClaimProfile;
 import org.bukkit.entity.Player;
-import org.incendo.cloud.paper.util.sender.Source;
-import org.incendo.cloud.suggestion.Suggestion;
-import org.incendo.cloud.suggestion.SuggestionProvider;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 /**
- * A Cloud SuggestionProvider that suggests claim names that the player
- * is currently a member or trusted player of, allowing quick tab-completion
- * for the "/claim leave" command.
+ * Brigadier suggestion provider listing claim names that the executing player
+ * currently belongs to as a member or trusted player.
  */
 public final class ClaimLeaveSuggestions {
 
-    private ClaimLeaveSuggestions() {}
+    private ClaimLeaveSuggestions() {
+    }
 
-    /**
-     * Returns a SuggestionProvider suggesting all claims the command sender
-     * can leave (claims they are trusted or members of).
-     */
-    public static SuggestionProvider<Source> get(LandClaimPlugin plugin) {
-        return SuggestionProvider.blocking((ctx, input) -> {
-            if (!(ctx.sender().source() instanceof Player player)) {
-                return List.of();
+    public static SuggestionProvider<CommandSourceStack> suggest() {
+        return (ctx, builder) -> {
+            if (!(ctx.getSource().getSender() instanceof Player player)) {
+                return builder.buildFuture();
+            }
+            LandClaimPlugin plugin = LandClaimPlugin.getInstance();
+            if (plugin == null || plugin.getClaimManager() == null) {
+                return builder.buildFuture();
             }
             UUID playerId = player.getUniqueId();
-            List<Suggestion> suggestions = new ArrayList<>();
+            String prefix = builder.getRemaining().toLowerCase(Locale.ROOT);
             for (ClaimProfile profile : plugin.getClaimManager().getAllProfiles()) {
                 if (profile.isMember(playerId) || profile.isTrusted(playerId)) {
                     String name = profile.getName();
-                    if (name != null && !name.isEmpty()) {
-                        suggestions.add(Suggestion.suggestion(name));
+                    if (name != null && !name.isEmpty() && name.toLowerCase(Locale.ROOT).startsWith(prefix)) {
+                        builder.suggest(name);
                     }
                 }
             }
-            return suggestions;
-        });
+            return builder.buildFuture();
+        };
     }
 }
