@@ -30,7 +30,9 @@ public class SQLPlayerDao implements PlayerDao {
                 "visualization_mode VARCHAR(32) NOT NULL DEFAULT 'DEFAULT'," +
                 "bonus_blocks INT NOT NULL DEFAULT 0," +
                 "active_profile_id VARCHAR(36) NULL," +
-                "decay_exempt BOOLEAN NOT NULL DEFAULT 0)";
+                "decay_exempt BOOLEAN NOT NULL DEFAULT 0," +
+                "last_known_name VARCHAR(32) NULL," +
+                "last_seen_at BIGINT NOT NULL DEFAULT 0)";
 
         try (Connection conn = dbManager.getDatabase().getConnection();
                 PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -40,18 +42,19 @@ public class SQLPlayerDao implements PlayerDao {
             e.printStackTrace();
         }
 
-        // Migration: Add active_profile_id to existing tables
-        try (Connection conn = dbManager.getDatabase().getConnection();
-             PreparedStatement stmt = conn.prepareStatement("ALTER TABLE " + tablePrefix + "players ADD COLUMN active_profile_id VARCHAR(36) NULL")) {
-            stmt.executeUpdate();
-        } catch (SQLException ignored) {
-            // Column likely already exists
-        }
-
-        try (Connection conn = dbManager.getDatabase().getConnection();
-             PreparedStatement stmt = conn.prepareStatement("ALTER TABLE " + tablePrefix + "players ADD COLUMN decay_exempt BOOLEAN NOT NULL DEFAULT 0")) {
-            stmt.executeUpdate();
-        } catch (SQLException ignored) {
+        String[] alters = {
+                "ALTER TABLE " + tablePrefix + "players ADD COLUMN active_profile_id VARCHAR(36) NULL",
+                "ALTER TABLE " + tablePrefix + "players ADD COLUMN decay_exempt BOOLEAN NOT NULL DEFAULT 0",
+                "ALTER TABLE " + tablePrefix + "players ADD COLUMN last_known_name VARCHAR(32) NULL",
+                "ALTER TABLE " + tablePrefix + "players ADD COLUMN last_seen_at BIGINT NOT NULL DEFAULT 0"
+        };
+        for (String alter : alters) {
+            try (Connection conn = dbManager.getDatabase().getConnection();
+                    PreparedStatement stmt = conn.prepareStatement(alter)) {
+                stmt.executeUpdate();
+            } catch (SQLException ignored) {
+                // Column likely already exists
+            }
         }
     }
 
@@ -61,11 +64,11 @@ public class SQLPlayerDao implements PlayerDao {
             String tablePrefix = plugin.getConfigManager().getPluginConfig().database.tablePrefix;
             String sql = plugin.getConfigManager().getPluginConfig().database.type.equalsIgnoreCase("SQLITE")
                     ? "INSERT OR REPLACE INTO " + tablePrefix
-                            + "players (uuid, auto_claim, auto_unclaim, visualization_mode, bonus_blocks, active_profile_id, decay_exempt) VALUES (?, ?, ?, ?, ?, ?, ?)"
+                            + "players (uuid, auto_claim, auto_unclaim, visualization_mode, bonus_blocks, active_profile_id, decay_exempt, last_known_name, last_seen_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
                     : "INSERT INTO " + tablePrefix
-                            + "players (uuid, auto_claim, auto_unclaim, visualization_mode, bonus_blocks, active_profile_id, decay_exempt) VALUES (?, ?, ?, ?, ?, ?, ?) "
+                            + "players (uuid, auto_claim, auto_unclaim, visualization_mode, bonus_blocks, active_profile_id, decay_exempt, last_known_name, last_seen_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) "
                             +
-                            "ON DUPLICATE KEY UPDATE auto_claim=VALUES(auto_claim), auto_unclaim=VALUES(auto_unclaim), visualization_mode=VALUES(visualization_mode), bonus_blocks=VALUES(bonus_blocks), active_profile_id=VALUES(active_profile_id), decay_exempt=VALUES(decay_exempt)";
+                            "ON DUPLICATE KEY UPDATE auto_claim=VALUES(auto_claim), auto_unclaim=VALUES(auto_unclaim), visualization_mode=VALUES(visualization_mode), bonus_blocks=VALUES(bonus_blocks), active_profile_id=VALUES(active_profile_id), decay_exempt=VALUES(decay_exempt), last_known_name=VALUES(last_known_name), last_seen_at=VALUES(last_seen_at)";
 
             try (Connection conn = dbManager.getDatabase().getConnection();
                     PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -77,6 +80,8 @@ public class SQLPlayerDao implements PlayerDao {
                 stmt.setInt(5, player.getBonusClaimBlocks());
                 stmt.setString(6, player.getActiveProfileId() != null ? player.getActiveProfileId().toString() : null);
                 stmt.setBoolean(7, player.isDecayExempt());
+                stmt.setString(8, player.getLastKnownName());
+                stmt.setLong(9, player.getLastSeenAt());
 
                 stmt.executeUpdate();
             } catch (SQLException e) {
@@ -111,6 +116,8 @@ public class SQLPlayerDao implements PlayerDao {
                             } catch (IllegalArgumentException ignored) {}
                         }
                         player.setDecayExempt(rs.getBoolean("decay_exempt"));
+                        player.setLastKnownName(rs.getString("last_known_name"));
+                        player.setLastSeenAt(rs.getLong("last_seen_at"));
                         return player;
                     }
                 }

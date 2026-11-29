@@ -35,6 +35,7 @@ public class LandClaimPlugin extends JavaPlugin implements LandClaimAPI {
     private HookManager hookManager;
     private UpdateManager updateManager;
     private MinimapManager minimapManager;
+    private LocatorBarManager locatorBarManager;
     private ClaimDecayManager claimDecayManager;
 
     // API delegate for interface methods
@@ -89,8 +90,9 @@ public class LandClaimPlugin extends JavaPlugin implements LandClaimAPI {
                 getLogger().info("Warp and Claim systems initialized.");
             });
 
-            // 7. Initialize minimap and commands
+            // 7. Initialize minimap, locator bar, and commands
             minimapManager = new MinimapManager(this);
+            locatorBarManager = new LocatorBarManager(this);
             commandHandler = new CommandHandler(this, claimManager, configManager, visualizationManager, warpManager);
 
             // 8. Initialize and register listeners
@@ -126,6 +128,11 @@ public class LandClaimPlugin extends JavaPlugin implements LandClaimAPI {
     @Override
     public void onDisable() {
         try {
+            // Clear transient Locator Bar modifiers/colors from online players
+            if (locatorBarManager != null) {
+                locatorBarManager.shutdown();
+            }
+
             // Shutdown commands executor gracefully
             if (commandHandler != null) {
                 commandHandler.shutdown();
@@ -213,6 +220,10 @@ public class LandClaimPlugin extends JavaPlugin implements LandClaimAPI {
 
     public MinimapManager getMinimapManager() {
         return minimapManager;
+    }
+
+    public LocatorBarManager getLocatorBarManager() {
+        return locatorBarManager;
     }
 
     public ClaimDecayManager getClaimDecayManager() {

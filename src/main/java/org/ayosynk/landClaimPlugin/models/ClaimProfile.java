@@ -48,6 +48,7 @@ public class ClaimProfile {
     // Claim protection toggles
     private boolean tntEnabled = false;
     private boolean mobSpawningEnabled = true;
+    private boolean hideFromLocatorBar = false;
 
     // Bonus slots from purchasing
     private int bonusRoleSlots = 0;
@@ -182,8 +183,7 @@ public class ClaimProfile {
         if (ownerAlias != null && !ownerAlias.isEmpty()) {
             return ownerAlias;
         }
-        org.bukkit.OfflinePlayer op = org.bukkit.Bukkit.getOfflinePlayer(realOwnerId);
-        return op.getName() != null ? op.getName() : realOwnerId.toString();
+        return org.ayosynk.landClaimPlugin.util.PlayerLookup.resolveName(realOwnerId);
     }
 
     // --- PvP Settings ---
@@ -220,6 +220,14 @@ public class ClaimProfile {
 
     public void setMobSpawningEnabled(boolean mobSpawningEnabled) {
         this.mobSpawningEnabled = mobSpawningEnabled;
+    }
+
+    public boolean isHideFromLocatorBar() {
+        return hideFromLocatorBar;
+    }
+
+    public void setHideFromLocatorBar(boolean hideFromLocatorBar) {
+        this.hideFromLocatorBar = hideFromLocatorBar;
     }
 
     // --- Chunks ---

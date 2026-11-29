@@ -28,10 +28,14 @@ public class ClaimManager {
     
     // Spatial index: ChunkPosition -> ClaimProfile for O(1) lookups
     private final Map<ChunkPosition, ClaimProfile> chunkToProfileMap = new ConcurrentHashMap<>();
+    private final Map<UUID, ClaimProfile> profileByIdMap = new ConcurrentHashMap<>();
     
     // Helper methods for spatial index management (package-private for RedisManager access)
     public void addToSpatialIndex(ChunkPosition chunk, ClaimProfile profile) {
         chunkToProfileMap.put(chunk, profile);
+        if (profile != null && profile.getProfileId() != null) {
+            profileByIdMap.put(profile.getProfileId(), profile);
+        }
     }
     
     void removeFromSpatialIndex(ChunkPosition chunk) {
@@ -41,6 +45,9 @@ public class ClaimManager {
     void rebuildProfileIndex(ClaimProfile profile) {
         // Remove all existing entries for this profile
         chunkToProfileMap.values().removeIf(p -> p.getProfileId().equals(profile.getProfileId()));
+        if (profile.getProfileId() != null) {
+            profileByIdMap.put(profile.getProfileId(), profile);
+        }
         // Add all current chunks
         for (ChunkPosition chunk : profile.getOwnedChunks()) {
             chunkToProfileMap.put(chunk, profile);
@@ -71,6 +78,7 @@ public class ClaimManager {
             .thenAccept(profiles -> {
                 // Clear existing spatial index
                 chunkToProfileMap.clear();
+                profileByIdMap.clear();
                 
                 for (ClaimProfile profile : profiles) {
                     // Populate warps from WarpManager
@@ -82,6 +90,9 @@ public class ClaimManager {
                     }
                     // Add to cache
                     plugin.getCacheManager().getProfileCache().put(profile.getProfileId(), profile);
+                    if (profile.getProfileId() != null) {
+                        profileByIdMap.put(profile.getProfileId(), profile);
+                    }
                     // Update spatial index for all chunks
                     for (ChunkPosition chunk : profile.getOwnedChunks()) {
                         chunkToProfileMap.put(chunk, profile);
@@ -105,14 +116,19 @@ public class ClaimManager {
     }
 
     /**
-     * Look up a claim profile by its unique ID. O(n) over the cache.
+     * Look up a claim profile by its unique ID in O(1).
      *
      * @return the profile, or null if no claim with that ID is currently loaded
      */
     public ClaimProfile getProfileById(UUID profileId) {
         if (profileId == null) return null;
+        ClaimProfile direct = profileByIdMap.get(profileId);
+        if (direct != null) return direct;
         for (ClaimProfile p : getAllProfiles()) {
-            if (profileId.equals(p.getProfileId())) return p;
+            if (profileId.equals(p.getProfileId())) {
+                profileByIdMap.put(profileId, p);
+                return p;
+            }
         }
         return null;
     }
@@ -201,8 +217,8 @@ public class ClaimManager {
         
         // 2. Try match for owner's username
         for (ClaimProfile profile : plugin.getCacheManager().getProfileCache().asMap().values()) {
-            org.bukkit.OfflinePlayer op = plugin.getServer().getOfflinePlayer(profile.getOwnerId());
-            if (op.getName() != null && op.getName().equalsIgnoreCase(query)) {
+            String ownerName = org.ayosynk.landClaimPlugin.util.PlayerLookup.resolveName(profile.getOwnerId());
+            if (!ownerName.equals(profile.getOwnerId().toString()) && ownerName.equalsIgnoreCase(query)) {
                 return profile;
             }
         }
@@ -377,9 +393,11 @@ public class ClaimManager {
         if (isChunkClaimed(pos)) {
             UUID owner = getChunkOwner(pos);
             ClaimProfile ownerProfile = getProfile(owner);
-            String ownerName = ownerProfile != null ? ownerProfile.getDisplayOwnerName() : plugin.getServer().getOfflinePlayer(owner).getName();
+            String ownerName = ownerProfile != null
+                    ? ownerProfile.getDisplayOwnerName()
+                    : (owner != null ? org.ayosynk.landClaimPlugin.util.PlayerLookup.resolveName(owner) : "Unknown");
             player.sendMessage(
-                    configManager.getMessage("already-claimed", "<owner>", ownerName != null ? ownerName : "Unknown"));
+                    configManager.getMessage("already-claimed", "<owner>", ownerName));
             return false;
         }
 
@@ -721,6 +739,7 @@ public class ClaimManager {
         }
 
         plugin.getCacheManager().getProfileCache().invalidate(profile.getProfileId());
+        profileByIdMap.remove(profile.getProfileId());
 
         plugin.getDatabaseManager().getProfileDao().deleteProfile(profile.getProfileId())
             .thenRun(() -> {
@@ -736,6 +755,9 @@ public class ClaimManager {
 
         plugin.getVisualizationManager().invalidateCache(profile.getProfileId());
         plugin.getHookManager().refreshMapHooks();
+        if (plugin.getLocatorBarManager() != null) {
+            plugin.getLocatorBarManager().refreshClaim(profile);
+        }
         return count;
     }
 
@@ -768,6 +790,7 @@ public class ClaimManager {
 
         // Save under new owner
         plugin.getCacheManager().getProfileCache().put(newOwnerId, profile);
+        profileByIdMap.put(profile.getProfileId(), profile);
 
         // Delete old profile from DB, save new
         plugin.getDatabaseManager().getProfileDao().deleteProfile(oldOwnerId)
@@ -794,6 +817,9 @@ public class ClaimManager {
         plugin.getVisualizationManager().invalidateCache(oldOwnerId);
         plugin.getVisualizationManager().invalidateCache(newOwnerId);
         plugin.getHookManager().refreshMapHooks();
+        if (plugin.getLocatorBarManager() != null) {
+            plugin.getLocatorBarManager().refreshClaim(profile);
+        }
         return true;
     }
 
@@ -840,7 +866,9 @@ public class ClaimManager {
             }
             UUID sourceOwner = source.getOwnerId();
             plugin.getCacheManager().getProfileCache().invalidate(sourceOwner);
+            profileByIdMap.remove(source.getProfileId());
             plugin.getCacheManager().getProfileCache().put(buyerProfile.getOwnerId(), buyerProfile);
+            profileByIdMap.put(buyerProfile.getProfileId(), buyerProfile);
             plugin.getDatabaseManager().getProfileDao().saveProfile(buyerProfile);
             plugin.getDatabaseManager().getProfileDao().deleteProfile(sourceOwner);
             publishInvalidate(sourceOwner);
@@ -850,6 +878,7 @@ public class ClaimManager {
             plugin.getCacheManager().getProfileCache().invalidate(oldOwnerId);
             source.setOwnerId(newOwnerId);
             plugin.getCacheManager().getProfileCache().put(newOwnerId, source);
+            profileByIdMap.put(source.getProfileId(), source);
             plugin.getDatabaseManager().getProfileDao().saveProfile(source);
             publishInvalidate(oldOwnerId);
             publishInvalidate(newOwnerId);
@@ -860,6 +889,9 @@ public class ClaimManager {
 
         plugin.getVisualizationManager().invalidateCache(newOwnerId);
         plugin.getHookManager().refreshMapHooks();
+        if (plugin.getLocatorBarManager() != null) {
+            plugin.getLocatorBarManager().refreshClaim(buyerProfile != null ? buyerProfile : source);
+        }
         return true;
     }
 

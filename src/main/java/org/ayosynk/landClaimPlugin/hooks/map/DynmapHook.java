@@ -216,12 +216,9 @@ public class DynmapHook {
 
     private Set<UUID> getAllPlayerIds() {
         Set<UUID> playerIds = new HashSet<>();
-        for (var offlinePlayer : Bukkit.getOfflinePlayers()) {
-            if (offlinePlayer.hasPlayedBefore()) {
-                UUID playerId = offlinePlayer.getUniqueId();
-                if (claimManager.getProfile(playerId) != null) {
-                    playerIds.add(playerId);
-                }
+        for (var profile : claimManager.getAllProfiles()) {
+            if (profile.getOwnerId() != null) {
+                playerIds.add(profile.getOwnerId());
             }
         }
         return playerIds;

@@ -194,8 +194,8 @@ public class WarpManager {
                 return new java.util.AbstractMap.SimpleEntry<>(ownerId, warp);
             }
 
-            String offlineName = Bukkit.getOfflinePlayer(ownerId).getName();
-            if (offlineName != null && offlineName.equalsIgnoreCase(targetOwner)) {
+            String offlineName = org.ayosynk.landClaimPlugin.util.PlayerLookup.resolveName(ownerId);
+            if (!offlineName.equals(ownerId.toString()) && offlineName.equalsIgnoreCase(targetOwner)) {
                 return new java.util.AbstractMap.SimpleEntry<>(ownerId, warp);
             }
 

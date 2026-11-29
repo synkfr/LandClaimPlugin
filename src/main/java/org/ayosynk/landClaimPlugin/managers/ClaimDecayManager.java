@@ -10,7 +10,6 @@ import org.bukkit.OfflinePlayer;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
-import java.lang.reflect.Method;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -173,6 +172,13 @@ public class ClaimDecayManager {
 
     private long getPlayerLastSeen(OfflinePlayer player) {
         long lastSeen = player.getLastSeen();
-        return lastSeen > 0 ? lastSeen : player.getLastLogin();
+        if (lastSeen > 0) {
+            return lastSeen;
+        }
+        ClaimPlayer cp = plugin.getCacheManager().getPlayerCache().getIfPresent(player.getUniqueId());
+        if (cp != null && cp.getLastSeenAt() > 0) {
+            return cp.getLastSeenAt();
+        }
+        return player.getLastLogin();
     }
 }

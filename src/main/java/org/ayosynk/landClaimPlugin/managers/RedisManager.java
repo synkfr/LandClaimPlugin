@@ -75,11 +75,11 @@ public class RedisManager {
                 if (!jedisPool.isClosed()) {
                     reconnectAttempts++;
                     plugin.getLogger().warning("Redis subscriber disconnected (attempt " + reconnectAttempts + "/" + MAX_RECONNECT_ATTEMPTS + "). Attempting to restart...");
-                    try {
-                        Thread.sleep(5000);
-                        startSubscriber();
-                    } catch (InterruptedException ignored) {
-                    }
+                    plugin.getServer().getAsyncScheduler().runDelayed(
+                            plugin,
+                            task -> startSubscriber(),
+                            5,
+                            java.util.concurrent.TimeUnit.SECONDS);
                 }
             }
         });

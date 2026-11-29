@@ -11,6 +11,8 @@ public class ClaimPlayer {
     private int bonusClaimBlocks;
     private UUID activeProfileId;
     private boolean decayExempt;
+    private String lastKnownName;
+    private long lastSeenAt;
 
     public ClaimPlayer(UUID uniqueId) {
         this.uniqueId = uniqueId;
@@ -20,6 +22,8 @@ public class ClaimPlayer {
         this.bonusClaimBlocks = 0;
         this.activeProfileId = null;
         this.decayExempt = false;
+        this.lastKnownName = null;
+        this.lastSeenAt = 0L;
     }
 
     public UUID getUniqueId() {
@@ -72,5 +76,21 @@ public class ClaimPlayer {
 
     public void setDecayExempt(boolean decayExempt) {
         this.decayExempt = decayExempt;
+    }
+
+    public String getLastKnownName() {
+        return lastKnownName;
+    }
+
+    public void setLastKnownName(String lastKnownName) {
+        this.lastKnownName = lastKnownName;
+    }
+
+    public long getLastSeenAt() {
+        return lastSeenAt;
+    }
+
+    public void setLastSeenAt(long lastSeenAt) {
+        this.lastSeenAt = lastSeenAt;
     }
 }
