@@ -1,5 +1,6 @@
 package org.ayosynk.landClaimPlugin.gui;
 
+import org.ayosynk.landClaimPlugin.gui.dialog.ClaimDialogs;
 import org.ayosynk.landClaimPlugin.util.FoliaScheduler;
 import net.kyori.adventure.text.Component;
 import org.ayosynk.landClaimPlugin.LandClaimPlugin;
@@ -7,6 +8,7 @@ import org.ayosynk.landClaimPlugin.config.menus.ClaimSettingsConfig;
 import org.ayosynk.landClaimPlugin.gui.framework.CustomGui;
 import org.ayosynk.landClaimPlugin.gui.framework.SlotDefinition;
 import org.ayosynk.landClaimPlugin.models.ClaimProfile;
+import org.ayosynk.landClaimPlugin.util.GeyserHelper;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
@@ -16,6 +18,14 @@ import java.util.Map;
 public class ClaimSettingsGUI {
 
         public static void open(Player player, ClaimProfile profile, LandClaimPlugin plugin) {
+                if (!GeyserHelper.isBedrockPlayer(player)) {
+                        ClaimDialogs.openClaimSettings(player, profile, plugin);
+                        return;
+                }
+                openChest(player, profile, plugin);
+        }
+
+        public static void openChest(Player player, ClaimProfile profile, LandClaimPlugin plugin) {
                 if (!GuiHelper.checkMenuPermission(player, "settings", plugin)) {
                         return;
                 }
@@ -129,11 +139,12 @@ public class ClaimSettingsGUI {
 
                 ingredients.put('A', canManage ? GuiHelper.buildSlot(config.abandonAll.material, config.abandonAll.name,
                                 config.abandonAll.lore, profile, player, ownerName, claimName, (p, e) -> {
-                                        ConfirmationGUI.open(p, cm.getRawTemplate("gui.confirm-abandon-all"), () -> {
+                                        ClaimDialogs.confirm(plugin, p, cm.getRawTemplate("gui.confirm-abandon-all"),
+                                                cm.getRawTemplate("bedrock.geyser-abandon-content"), () -> {
                                                 int chunksDeleted = plugin.getClaimManager().abandonProfile(profile.getProfileId());
                                                 p.sendMessage(cm.getMessage("profile-abandoned", "<chunks>", String.valueOf(chunksDeleted)));
                                                 plugin.getHookManager().refreshMapHooks();
-                                        }, () -> ClaimSettingsGUI.open(p, profile, plugin));
+                                        }, () -> ClaimSettingsGUI.openChest(p, profile, plugin));
                                 }) : GuiHelper.buildSlot(config.filler2.material, config.filler2.name, config.filler2.lore));
 
                 ingredients.put('B', GuiHelper.buildSlot(config.back.material, config.back.name,

@@ -1,6 +1,8 @@
 package org.ayosynk.landClaimPlugin.gui;
 
+import org.ayosynk.landClaimPlugin.gui.dialog.ClaimDialogs;
 import org.ayosynk.landClaimPlugin.util.FoliaScheduler;
+import org.ayosynk.landClaimPlugin.util.GeyserHelper;
 import net.kyori.adventure.text.Component;
 import org.ayosynk.landClaimPlugin.LandClaimPlugin;
 import org.ayosynk.landClaimPlugin.config.menus.RoleSetupConfig;
@@ -8,7 +10,6 @@ import org.ayosynk.landClaimPlugin.gui.framework.CustomGui;
 import org.ayosynk.landClaimPlugin.gui.framework.SlotDefinition;
 import org.ayosynk.landClaimPlugin.models.ClaimProfile;
 import org.ayosynk.landClaimPlugin.models.Role;
-import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
 import java.util.HashMap;
@@ -18,6 +19,14 @@ import java.util.UUID;
 public class RoleSetupGUI {
 
         public static void open(Player player, ClaimProfile profile, LandClaimPlugin plugin, Role role) {
+                if (!GeyserHelper.isBedrockPlayer(player)) {
+                        ClaimDialogs.openRoleSetup(player, profile, plugin, role);
+                        return;
+                }
+                openChest(player, profile, plugin, role);
+        }
+
+        public static void openChest(Player player, ClaimProfile profile, LandClaimPlugin plugin, Role role) {
                 RoleSetupConfig config = plugin.getConfigManager().getRoleSetupConfig();
 
                 final Role workingRole;
@@ -46,22 +55,22 @@ public class RoleSetupGUI {
                                 config.setName.lore, (p, e) -> {
                                         var cm = plugin.getConfigManager();
                                         p.closeInventory();
-                                        AnvilInputGUI.open(plugin, p, cm.getRawTemplate("gui.prompt-role-name"), workingRole.getName(), input -> {
+                                        String label = cm.getRawTemplate("gui.prompt-role-name");
+                                        ClaimDialogs.promptText(plugin, p, label, label, workingRole.getName(), 24, input -> {
                                                 FoliaScheduler.runForPlayer(plugin, p, () -> {
-                                                        if (input == null) {
-                                                                p.sendMessage(cm.getMessage("gui.operation-cancelled"));
+                                                        String cleanName = input.replaceAll("[^a-zA-Z0-9_-]", "");
+                                                        if (!cleanName.isEmpty()) {
+                                                                workingRole.setName(cleanName);
+                                                                p.sendMessage(cm.getMessage("gui.role-name-updated"));
                                                         } else {
-                                                                String cleanName = input.replaceAll("[^a-zA-Z0-9_-]", "");
-                                                                if (!cleanName.isEmpty()) {
-                                                                        workingRole.setName(cleanName);
-                                                                        p.sendMessage(cm.getMessage("gui.role-name-updated"));
-                                                                } else {
-                                                                        p.sendMessage(cm.getMessage("gui.role-name-invalid"));
-                                                                }
+                                                                p.sendMessage(cm.getMessage("gui.role-name-invalid"));
                                                         }
-                                                        RoleSetupGUI.open(p, profile, plugin, workingRole);
+                                                        RoleSetupGUI.openChest(p, profile, plugin, workingRole);
                                                 });
-                                        });
+                                        }, () -> FoliaScheduler.runForPlayer(plugin, p, () -> {
+                                                p.sendMessage(cm.getMessage("gui.operation-cancelled"));
+                                                RoleSetupGUI.openChest(p, profile, plugin, workingRole);
+                                        }));
                                 }));
 
                 ingredients.put('P', GuiHelper.buildSlot(config.permissions.material, config.permissions.name,
@@ -71,22 +80,22 @@ public class RoleSetupGUI {
                                 config.setPriority.lore, (p, e) -> {
                                         var cm = plugin.getConfigManager();
                                         p.closeInventory();
-                                        AnvilInputGUI.open(plugin, p, cm.getRawTemplate("gui.prompt-role-priority"), String.valueOf(workingRole.getPriority()), input -> {
+                                        String label = cm.getRawTemplate("gui.prompt-role-priority");
+                                        ClaimDialogs.promptText(plugin, p, label, label, String.valueOf(workingRole.getPriority()), 8, input -> {
                                                 FoliaScheduler.runForPlayer(plugin, p, () -> {
-                                                        if (input == null) {
-                                                                p.sendMessage(cm.getMessage("gui.operation-cancelled"));
-                                                        } else {
-                                                                try {
-                                                                        int prio = Integer.parseInt(input);
-                                                                        workingRole.setPriority(prio);
-                                                                        p.sendMessage(cm.getMessage("gui.role-priority-updated"));
-                                                                } catch (NumberFormatException ex) {
-                                                                        p.sendMessage(cm.getMessage("gui.role-priority-invalid"));
-                                                                }
+                                                        try {
+                                                                int prio = Integer.parseInt(input);
+                                                                workingRole.setPriority(prio);
+                                                                p.sendMessage(cm.getMessage("gui.role-priority-updated"));
+                                                        } catch (NumberFormatException ex) {
+                                                                p.sendMessage(cm.getMessage("gui.role-priority-invalid"));
                                                         }
-                                                        RoleSetupGUI.open(p, profile, plugin, workingRole);
+                                                        RoleSetupGUI.openChest(p, profile, plugin, workingRole);
                                                 });
-                                        });
+                                        }, () -> FoliaScheduler.runForPlayer(plugin, p, () -> {
+                                                p.sendMessage(cm.getMessage("gui.operation-cancelled"));
+                                                RoleSetupGUI.openChest(p, profile, plugin, workingRole);
+                                        }));
                                 }));
 
                 ingredients.put('<', GuiHelper.buildSlot(config.back.material, config.back.name, config.back.lore,

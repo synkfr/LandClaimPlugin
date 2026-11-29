@@ -1,6 +1,7 @@
 package org.ayosynk.landClaimPlugin.gui;
 
 import org.ayosynk.landClaimPlugin.util.FoliaScheduler;
+import org.ayosynk.landClaimPlugin.util.PlayerLookup;
 import net.kyori.adventure.text.Component;
 import org.ayosynk.landClaimPlugin.LandClaimPlugin;
 import org.ayosynk.landClaimPlugin.config.menus.MemberManagementConfig;
@@ -9,11 +10,8 @@ import org.ayosynk.landClaimPlugin.gui.framework.GuiItem;
 import org.ayosynk.landClaimPlugin.gui.framework.PaginatedGui;
 import org.ayosynk.landClaimPlugin.gui.framework.SlotDefinition;
 import org.ayosynk.landClaimPlugin.models.ClaimProfile;
-import org.bukkit.Bukkit;
-import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.SkullMeta;
 
 import java.util.*;
 
@@ -33,9 +31,7 @@ public class MemberManagementGUI {
                                 UUID memberId = entry.getKey();
                                 String role = entry.getValue();
 
-                                String memberName = Bukkit.getOfflinePlayer(memberId).getName();
-                                if (memberName == null)
-                                        memberName = memberId.toString();
+                                String memberName = PlayerLookup.resolveName(memberId);
                                 final String displayName = memberName;
 
                                 contentItems.add(new GuiItem() {

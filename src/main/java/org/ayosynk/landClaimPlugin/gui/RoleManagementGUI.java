@@ -1,6 +1,6 @@
 package org.ayosynk.landClaimPlugin.gui;
 
-import org.ayosynk.landClaimPlugin.util.FoliaScheduler;
+import org.ayosynk.landClaimPlugin.gui.dialog.ClaimDialogs;
 import net.kyori.adventure.text.Component;
 import org.ayosynk.landClaimPlugin.LandClaimPlugin;
 import org.ayosynk.landClaimPlugin.config.menus.RoleManagementConfig;
@@ -15,7 +15,6 @@ import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -67,8 +66,9 @@ public class RoleManagementGUI {
                                                                 return;
                                                         }
 
-                                                        ConfirmationGUI.open(p,
+                                                        ClaimDialogs.confirm(plugin, p,
                                                                         cm.getRawTemplate("gui.confirm-delete-role", "<role>", roleName),
+                                                                        "",
                                                                         () -> {
                                                                                 profile.removeRole(roleName);
                                                                                 for (Map.Entry<java.util.UUID, String> memberEntry : profile

@@ -1,6 +1,6 @@
 package org.ayosynk.landClaimPlugin.gui;
 
-import org.ayosynk.landClaimPlugin.util.FoliaScheduler;
+import org.ayosynk.landClaimPlugin.gui.dialog.ClaimDialogs;
 import net.kyori.adventure.text.Component;
 import org.ayosynk.landClaimPlugin.LandClaimPlugin;
 import org.ayosynk.landClaimPlugin.config.menus.AllyControlPanelConfig;
@@ -41,8 +41,9 @@ public class AllyControlPanelGUI {
                                 config.allyWarps.lore, (p, e) -> {}));
                 ingredients.put('R', GuiHelper.buildSlot(config.removeAlly.material,
                                 config.removeAlly.name.replace("<name>", targetAllyProfile.getName()),
-                                config.removeAlly.lore, (p, e) -> ConfirmationGUI.open(p,
+                                config.removeAlly.lore, (p, e) -> ClaimDialogs.confirm(plugin, p,
                                                 plugin.getConfigManager().getRawTemplate("gui.confirm-remove-ally"),
+                                                "",
                                                 () -> {
                                                         profile.removeAlly(targetAllyProfile.getProfileId());
                                                         targetAllyProfile.removeAlly(profile.getProfileId());

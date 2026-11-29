@@ -1,13 +1,14 @@
 package org.ayosynk.landClaimPlugin.gui;
 
+import org.ayosynk.landClaimPlugin.gui.dialog.ClaimDialogs;
 import org.ayosynk.landClaimPlugin.util.FoliaScheduler;
+import org.ayosynk.landClaimPlugin.util.GeyserHelper;
 import net.kyori.adventure.text.Component;
 import org.ayosynk.landClaimPlugin.LandClaimPlugin;
 import org.ayosynk.landClaimPlugin.config.menus.TitleSettingsConfig;
 import org.ayosynk.landClaimPlugin.gui.framework.CustomGui;
 import org.ayosynk.landClaimPlugin.gui.framework.SlotDefinition;
 import org.ayosynk.landClaimPlugin.models.ClaimProfile;
-import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 
@@ -19,6 +20,14 @@ import java.util.Map;
 public class TitleToggleGUI {
 
     public static void open(Player player, ClaimProfile profile, LandClaimPlugin plugin) {
+        if (!GeyserHelper.isBedrockPlayer(player)) {
+            ClaimDialogs.openTitleSettings(player, profile, plugin);
+            return;
+        }
+        openChest(player, profile, plugin);
+    }
+
+    public static void openChest(Player player, ClaimProfile profile, LandClaimPlugin plugin) {
         TitleSettingsConfig config = plugin.getConfigManager().getTitleSettingsConfig();
 
         String[] structure = {
@@ -62,16 +71,17 @@ public class TitleToggleGUI {
                         plugin.getDatabaseManager().getProfileDao().saveProfile(profile);
                         open(p, profile, plugin);
                     } else {
-                        AnvilInputGUI.open(plugin, p, cm.getRawTemplate("gui.prompt-enter-title"), profile.getEnterTitle(),
+                        String label = cm.getRawTemplate("gui.prompt-enter-title");
+                        ClaimDialogs.promptText(plugin, p, label, label, profile.getEnterTitle(), 128,
                                 input -> {
-                                    if (input == null) {
-                                        p.sendMessage(cm.getMessage("titles.title-cancelled"));
-                                    } else {
-                                        profile.setEnterTitle(input);
-                                        plugin.getDatabaseManager().getProfileDao().saveProfile(profile);
-                                        p.sendMessage(cm.getMessage("titles.title-updated"));
-                                    }
-                                    FoliaScheduler.runForPlayer(plugin, p, () -> open(p, profile, plugin));
+                                    profile.setEnterTitle(input);
+                                    plugin.getDatabaseManager().getProfileDao().saveProfile(profile);
+                                    p.sendMessage(cm.getMessage("titles.title-updated"));
+                                    FoliaScheduler.runForPlayer(plugin, p, () -> openChest(p, profile, plugin));
+                                },
+                                () -> {
+                                    p.sendMessage(cm.getMessage("titles.title-cancelled"));
+                                    FoliaScheduler.runForPlayer(plugin, p, () -> openChest(p, profile, plugin));
                                 });
                     }
                 }));
@@ -91,18 +101,19 @@ public class TitleToggleGUI {
                     if (e.getClick() == ClickType.RIGHT) {
                         profile.setLeaveTitleMode(leaveIsSub ? "TITLE" : "SUBTITLE");
                         plugin.getDatabaseManager().getProfileDao().saveProfile(profile);
-                        open(p, profile, plugin);
+                        openChest(p, profile, plugin);
                     } else {
-                        AnvilInputGUI.open(plugin, p, cm.getRawTemplate("gui.prompt-leave-title"), profile.getLeaveTitle(),
+                        String label = cm.getRawTemplate("gui.prompt-leave-title");
+                        ClaimDialogs.promptText(plugin, p, label, label, profile.getLeaveTitle(), 128,
                                 input -> {
-                                    if (input == null) {
-                                        p.sendMessage(cm.getMessage("titles.title-cancelled"));
-                                    } else {
-                                        profile.setLeaveTitle(input);
-                                        plugin.getDatabaseManager().getProfileDao().saveProfile(profile);
-                                        p.sendMessage(cm.getMessage("titles.title-updated"));
-                                    }
-                                    FoliaScheduler.runForPlayer(plugin, p, () -> open(p, profile, plugin));
+                                    profile.setLeaveTitle(input);
+                                    plugin.getDatabaseManager().getProfileDao().saveProfile(profile);
+                                    p.sendMessage(cm.getMessage("titles.title-updated"));
+                                    FoliaScheduler.runForPlayer(plugin, p, () -> openChest(p, profile, plugin));
+                                },
+                                () -> {
+                                    p.sendMessage(cm.getMessage("titles.title-cancelled"));
+                                    FoliaScheduler.runForPlayer(plugin, p, () -> openChest(p, profile, plugin));
                                 });
                     }
                 }));

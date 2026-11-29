@@ -14,10 +14,13 @@ import org.bukkit.map.MapView;
 import org.bukkit.map.MinecraftFont;
 
 import java.awt.Color;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class TerritoryMapRenderer extends MapRenderer {
+
+    private static final Map<String, Color> HEX_COLOR_CACHE = new ConcurrentHashMap<>();
 
     public enum ZoomLevel {
         OVERVIEW(16, 8),
@@ -139,9 +142,10 @@ public class TerritoryMapRenderer extends MapRenderer {
         }
 
         if (profile.getClaimColor() != null) {
-            try {
-                return Color.decode(profile.getClaimColor());
-            } catch (NumberFormatException ignored) {}
+            Color cached = parseCachedColor(profile.getClaimColor());
+            if (cached != null) {
+                return cached;
+            }
         }
 
         if (profile.getOwnerId().equals(viewerId)) {
@@ -157,5 +161,18 @@ public class TerritoryMapRenderer extends MapRenderer {
         }
 
         return COLOR_OTHER;
+    }
+
+    private static Color parseCachedColor(String hex) {
+        if (hex == null || hex.isEmpty()) {
+            return null;
+        }
+        return HEX_COLOR_CACHE.computeIfAbsent(hex.toUpperCase(), k -> {
+            try {
+                return Color.decode(k.startsWith("#") ? k : "#" + k);
+            } catch (NumberFormatException ignored) {
+                return null;
+            }
+        });
     }
 }

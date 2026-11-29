@@ -9,9 +9,14 @@ import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
 import org.bukkit.World;
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.ItemLore;
+import io.papermc.paper.datacomponent.item.MapId;
+import io.papermc.paper.datacomponent.item.TooltipDisplay;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.MapMeta;
 import org.bukkit.map.MapView;
 import org.bukkit.persistence.PersistentDataType;
 
@@ -62,32 +67,33 @@ public class MinimapManager {
         }
 
         ItemStack mapItem = new ItemStack(Material.FILLED_MAP);
-        MapMeta meta = (MapMeta) mapItem.getItemMeta();
-        if (meta != null) {
-            if (mapView != null) {
-                meta.setMapView(mapView);
-            }
-
-            PluginConfig.MinimapConfig config = plugin.getConfigManager().getPluginConfig().minimap;
-            meta.displayName(MiniMessage.miniMessage().deserialize(config.itemName));
-
-            List<net.kyori.adventure.text.Component> lore = new ArrayList<>();
-            for (String line : config.itemLore) {
-                lore.add(MiniMessage.miniMessage().deserialize(line));
-            }
-            meta.lore(lore);
-
-            meta.getPersistentDataContainer().set(mapKey, PersistentDataType.BYTE, (byte) 1);
-            mapItem.setItemMeta(meta);
+        if (mapView != null) {
+            mapItem.setData(DataComponentTypes.MAP_ID, MapId.mapId(mapView.getId()));
         }
+
+        PluginConfig.MinimapConfig config = plugin.getConfigManager().getPluginConfig().minimap;
+        mapItem.setData(DataComponentTypes.CUSTOM_NAME,
+                MiniMessage.miniMessage().deserialize(config.itemName)
+                        .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE));
+
+        List<Component> lore = new ArrayList<>();
+        for (String line : config.itemLore) {
+            lore.add(MiniMessage.miniMessage().deserialize(line)
+                    .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE));
+        }
+        mapItem.setData(DataComponentTypes.LORE, ItemLore.lore(lore));
+        mapItem.setData(DataComponentTypes.TOOLTIP_DISPLAY, TooltipDisplay.tooltipDisplay()
+                .addHiddenComponents(DataComponentTypes.MAP_ID)
+                .build());
+        mapItem.editPersistentDataContainer(pdc -> pdc.set(mapKey, PersistentDataType.BYTE, (byte) 1));
         return mapItem;
     }
 
     public boolean isMinimapItem(ItemStack item) {
-        if (item == null || item.getType() != Material.FILLED_MAP || !item.hasItemMeta()) {
+        if (item == null || item.getType() != Material.FILLED_MAP) {
             return false;
         }
-        return item.getItemMeta().getPersistentDataContainer().has(mapKey, PersistentDataType.BYTE);
+        return item.getPersistentDataContainer().has(mapKey, PersistentDataType.BYTE);
     }
 
     public void giveOrOpenMinimap(Player player) {

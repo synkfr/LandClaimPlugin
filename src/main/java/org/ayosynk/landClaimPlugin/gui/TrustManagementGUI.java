@@ -1,7 +1,8 @@
 package org.ayosynk.landClaimPlugin.gui;
 
+import org.ayosynk.landClaimPlugin.gui.dialog.ClaimDialogs;
 import org.ayosynk.landClaimPlugin.util.FoliaScheduler;
-import com.destroystokyo.paper.profile.PlayerProfile;
+import org.ayosynk.landClaimPlugin.util.PlayerLookup;
 import net.kyori.adventure.text.Component;
 import org.ayosynk.landClaimPlugin.LandClaimPlugin;
 import org.ayosynk.landClaimPlugin.config.menus.TrustManagementConfig;
@@ -10,12 +11,9 @@ import org.ayosynk.landClaimPlugin.gui.framework.GuiItem;
 import org.ayosynk.landClaimPlugin.gui.framework.PaginatedGui;
 import org.ayosynk.landClaimPlugin.gui.framework.SlotDefinition;
 import org.ayosynk.landClaimPlugin.models.ClaimProfile;
-import org.bukkit.Bukkit;
-import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.SkullMeta;
 
 import java.util.*;
 
@@ -32,10 +30,7 @@ public class TrustManagementGUI {
 
                         // Build player head items for each trusted player
                         for (UUID trustedId : profile.getTrustedPlayerFlags().keySet()) {
-                                String trustedName = Bukkit.getOfflinePlayer(trustedId).getName();
-                                if (trustedName == null)
-                                        trustedName = trustedId.toString();
-                                final String displayName = trustedName;
+                                final String displayName = PlayerLookup.resolveName(trustedId);
 
                                 contentItems.add(new GuiItem() {
                                         @Override
@@ -55,8 +50,9 @@ public class TrustManagementGUI {
                                         public ClickAction clickAction() {
                                                 return (p, e) -> {
                                                         if (e.getClick() == ClickType.RIGHT) {
-                                                                ConfirmationGUI.open(p,
+                                                                ClaimDialogs.confirm(plugin, p,
                                                                                 plugin.getConfigManager().getRawTemplate("gui.confirm-remove-trust", "<player>", displayName),
+                                                                                "",
                                                                                 () -> {
                                                                                         profile.removeTrustedPlayer(trustedId);
                                                                                         plugin.getCacheManager().getProfileCache().put(profile.getProfileId(), profile);

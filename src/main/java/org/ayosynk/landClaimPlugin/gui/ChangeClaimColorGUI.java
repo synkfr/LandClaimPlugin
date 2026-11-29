@@ -1,5 +1,6 @@
 package org.ayosynk.landClaimPlugin.gui;
 
+import org.ayosynk.landClaimPlugin.gui.dialog.ClaimDialogs;
 import org.ayosynk.landClaimPlugin.util.FoliaScheduler;
 import net.kyori.adventure.text.Component;
 import org.ayosynk.landClaimPlugin.LandClaimPlugin;
@@ -7,7 +8,6 @@ import org.ayosynk.landClaimPlugin.config.menus.ChangeClaimColorConfig;
 import org.ayosynk.landClaimPlugin.gui.framework.CustomGui;
 import org.ayosynk.landClaimPlugin.gui.framework.SlotDefinition;
 import org.ayosynk.landClaimPlugin.models.ClaimProfile;
-import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
 import java.util.HashMap;
@@ -59,26 +59,23 @@ public class ChangeClaimColorGUI {
                 ingredients.put('X', GuiHelper.buildSlot(config.customColor.material, config.customColor.name,
                                 config.customColor.lore, (p, e) -> {
                                         p.closeInventory();
-                                        AnvilInputGUI.open(plugin, p,
-                                                        plugin.getConfigManager().getRawTemplate("gui.prompt-hex-color"),
-                                                        profile.getClaimColor() != null ? profile.getClaimColor() : "#00E262", input -> {
-                                                FoliaScheduler.runForPlayer(plugin, p, () -> {
-                                                        if (input == null) {
+                                        String label = plugin.getConfigManager().getRawTemplate("gui.prompt-hex-color");
+                                        ClaimDialogs.promptText(plugin, p, label, label,
+                                                        profile.getClaimColor() != null ? profile.getClaimColor() : "#00E262", 7,
+                                                        input -> FoliaScheduler.runForPlayer(plugin, p, () -> {
+                                                                String hex = input.startsWith("#") ? input : "#" + input;
+                                                                if (!HEX_PATTERN.matcher(hex).matches()) {
+                                                                        p.sendMessage(plugin.getConfigManager().getMessage("claim-color-invalid"));
+                                                                        ChangeClaimColorGUI.open(p, profile, plugin);
+                                                                        return;
+                                                                }
+
+                                                                applyColor(p, profile, plugin, hex.toUpperCase());
+                                                        }),
+                                                        () -> FoliaScheduler.runForPlayer(plugin, p, () -> {
                                                                 p.sendMessage(plugin.getConfigManager().getMessage("rename-cancelled"));
                                                                 ChangeClaimColorGUI.open(p, profile, plugin);
-                                                                return;
-                                                        }
-
-                                                        String hex = input.startsWith("#") ? input : "#" + input;
-                                                        if (!HEX_PATTERN.matcher(hex).matches()) {
-                                                                p.sendMessage(plugin.getConfigManager().getMessage("claim-color-invalid"));
-                                                                ChangeClaimColorGUI.open(p, profile, plugin);
-                                                                return;
-                                                        }
-
-                                                        applyColor(p, profile, plugin, hex.toUpperCase());
-                                                });
-                                        });
+                                                        }));
                                 }));
 
                 ingredients.put('0', buildColorSlot(config.colorBlack, "BLACK", profile, plugin));

@@ -8,8 +8,9 @@ import org.ayosynk.landClaimPlugin.gui.framework.PaginatedGui;
 import org.ayosynk.landClaimPlugin.gui.framework.SlotDefinition;
 import org.ayosynk.landClaimPlugin.models.ClaimProfile;
 import org.ayosynk.landClaimPlugin.models.Warp;
+import org.ayosynk.landClaimPlugin.commands.ClaimCommand;
 import org.ayosynk.landClaimPlugin.util.FoliaScheduler;
-import org.bukkit.Bukkit;
+import org.ayosynk.landClaimPlugin.util.PlayerLookup;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.inventory.ItemStack;
@@ -34,10 +35,7 @@ public class WarpDisambiguationGUI {
                 ClaimProfile profile = plugin.getClaimManager().getProfile(ownerId);
                 String ownerName = profile != null
                         ? profile.getDisplayOwnerName()
-                        : Bukkit.getOfflinePlayer(ownerId).getName();
-                if (ownerName == null) {
-                    ownerName = ownerId.toString();
-                }
+                        : PlayerLookup.resolveName(ownerId);
                 final String finalOwnerName = ownerName;
 
                 String claimName = profile != null && profile.getName() != null
@@ -76,15 +74,10 @@ public class WarpDisambiguationGUI {
                                     p.sendMessage(cm.getMessage("in-combat"));
                                     return;
                                 }
-                                p.teleportAsync(warp.getLocation()).thenAccept(success -> {
-                                    if (success) {
-                                        p.sendMessage(cm.getMessage(
-                                                "publicwarps-teleported",
+                                ClaimCommand.teleportWarpSafely(p, warp.getLocation(),
+                                        cm.getMessage("publicwarps-teleported",
                                                 "<owner>", finalOwnerName,
-                                                "<name>", warp.getName()
-                                        ));
-                                    }
-                                });
+                                                "<name>", warp.getName()));
                             }
                         };
                     }

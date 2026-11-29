@@ -1,13 +1,15 @@
 package org.ayosynk.landClaimPlugin.gui;
 
+import org.ayosynk.landClaimPlugin.gui.dialog.ClaimDialogs;
 import org.ayosynk.landClaimPlugin.util.FoliaScheduler;
+import org.ayosynk.landClaimPlugin.util.GeyserHelper;
+import org.ayosynk.landClaimPlugin.util.PlayerLookup;
 import net.kyori.adventure.text.Component;
 import org.ayosynk.landClaimPlugin.LandClaimPlugin;
 import org.ayosynk.landClaimPlugin.config.menus.RenameClaimConfig;
 import org.ayosynk.landClaimPlugin.gui.framework.CustomGui;
 import org.ayosynk.landClaimPlugin.gui.framework.SlotDefinition;
 import org.ayosynk.landClaimPlugin.models.ClaimProfile;
-import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
 import java.util.HashMap;
@@ -19,6 +21,14 @@ public class RenameClaimGUI {
         private static final Pattern NAME_PATTERN = Pattern.compile("^[a-zA-Z0-9 ]{3,32}$");
 
         public static void open(Player player, ClaimProfile profile, LandClaimPlugin plugin) {
+                if (!GeyserHelper.isBedrockPlayer(player)) {
+                        ClaimDialogs.openRenameDialog(player, profile, plugin);
+                        return;
+                }
+                openChest(player, profile, plugin);
+        }
+
+        public static void openChest(Player player, ClaimProfile profile, LandClaimPlugin plugin) {
                 RenameClaimConfig config = plugin.getConfigManager().getRenameClaimConfig();
 
                 String[] structure = {
@@ -39,22 +49,17 @@ public class RenameClaimGUI {
                 ingredients.put('C', GuiHelper.buildSlot(config.changeName.material, config.changeName.name,
                                 config.changeName.lore, (p, e) -> {
                                         p.closeInventory();
-                                        AnvilInputGUI.open(plugin, p, plugin.getConfigManager().getRawTemplate("gui.prompt-rename-claim"), profile.getName(), input -> {
+                                        String label = plugin.getConfigManager().getRawTemplate("gui.prompt-rename-claim");
+                                        ClaimDialogs.promptText(plugin, p, label, label, profile.getName(), 32, input -> {
                                                 FoliaScheduler.runForPlayer(plugin, p, () -> {
-                                                        if (input == null) {
-                                                                p.sendMessage(plugin.getConfigManager().getMessage("rename-cancelled"));
-                                                                RenameClaimGUI.open(p, profile, plugin);
-                                                                return;
-                                                        }
-
                                                         if (!NAME_PATTERN.matcher(input).matches()) {
                                                                 p.sendMessage(plugin.getConfigManager().getMessage("claim-name-invalid"));
-                                                                RenameClaimGUI.open(p, profile, plugin);
+                                                                RenameClaimGUI.openChest(p, profile, plugin);
                                                                 return;
                                                         }
                                                         if (plugin.getConfigManager().isBannedClaimName(input)) {
                                                                 p.sendMessage(plugin.getConfigManager().getMessage("banned-claim-name"));
-                                                                RenameClaimGUI.open(p, profile, plugin);
+                                                                RenameClaimGUI.openChest(p, profile, plugin);
                                                                 return;
                                                         }
                                                         boolean unique = plugin.getClaimManager()
@@ -64,46 +69,47 @@ public class RenameClaimGUI {
 
                                                         if (!unique) {
                                                                 p.sendMessage(plugin.getConfigManager().getMessage("name-already-in-use"));
-                                                                RenameClaimGUI.open(p, profile, plugin);
+                                                                RenameClaimGUI.openChest(p, profile, plugin);
                                                                 return;
                                                         }
 
                                                         profile.setName(input);
                                                         plugin.getDatabaseManager().getProfileDao().saveProfile(profile);
                                                         p.sendMessage(plugin.getConfigManager().getMessage("claim-renamed", "<name>", input));
-                                                        RenameClaimGUI.open(p, profile, plugin);
+                                                        RenameClaimGUI.openChest(p, profile, plugin);
                                                 });
-                                        });
+                                        }, () -> FoliaScheduler.runForPlayer(plugin, p, () -> {
+                                                p.sendMessage(plugin.getConfigManager().getMessage("rename-cancelled"));
+                                                RenameClaimGUI.openChest(p, profile, plugin);
+                                        }));
                                 }));
 
                 ingredients.put('R', GuiHelper.buildSlot(config.resetToDefault.material, config.resetToDefault.name,
                                 config.resetToDefault.lore, (p, e) -> {
-                                        String defaultName = Bukkit.getOfflinePlayer(profile.getOwnerId()).getName();
-                                        if (defaultName == null)
-                                                defaultName = plugin.getConfigManager().getRawTemplate("gui.default-unnamed-claim");
-                                        else
-                                                defaultName = defaultName + "'s Claim";
+                                        String defaultName = PlayerLookup.resolveName(profile.getOwnerId()) + "'s Claim";
                                         String finalName = defaultName;
-                                        ConfirmationGUI.open(p,
+                                        ClaimDialogs.confirm(plugin, p,
                                                         plugin.getConfigManager().getRawTemplate("gui.confirm-reset-claim-name"),
+                                                        "",
                                                         () -> {
                                                                 profile.setName(finalName);
                                                                 plugin.getDatabaseManager().getProfileDao().saveProfile(profile);
                                                                 p.sendMessage(plugin.getConfigManager().getMessage("claim-renamed", "<name>", finalName));
-                                                                RenameClaimGUI.open(p, profile, plugin);
+                                                                RenameClaimGUI.openChest(p, profile, plugin);
                                                         },
-                                                        () -> RenameClaimGUI.open(p, profile, plugin));
+                                                        () -> RenameClaimGUI.openChest(p, profile, plugin));
                                 }));
 
                 ingredients.put('A', GuiHelper.buildSlot(config.ownerAlias.material, config.ownerAlias.name,
                                 config.ownerAlias.lore, (p, e) -> {
                                         p.closeInventory();
                                         String currentAlias = profile.getOwnerAlias() != null ? profile.getOwnerAlias() : "reset";
-                                        AnvilInputGUI.open(plugin, p, plugin.getConfigManager().getRawTemplate("gui.prompt-owner-alias"), currentAlias, input -> {
+                                        String label = plugin.getConfigManager().getRawTemplate("gui.prompt-owner-alias");
+                                        ClaimDialogs.promptText(plugin, p, label, label, currentAlias, 32, input -> {
                                                 FoliaScheduler.runForPlayer(plugin, p, () -> {
-                                                        if (input == null || input.isEmpty() || input.equals(currentAlias)) {
+                                                        if (input.isEmpty() || input.equals(currentAlias)) {
                                                                 p.sendMessage(plugin.getConfigManager().getMessage("rename-cancelled"));
-                                                                RenameClaimGUI.open(p, profile, plugin);
+                                                                RenameClaimGUI.openChest(p, profile, plugin);
                                                                 return;
                                                         }
 
@@ -116,9 +122,12 @@ public class RenameClaimGUI {
                                                         }
 
                                                         plugin.getDatabaseManager().getProfileDao().saveProfile(profile);
-                                                        RenameClaimGUI.open(p, profile, plugin);
+                                                        RenameClaimGUI.openChest(p, profile, plugin);
                                                 });
-                                        });
+                                        }, () -> FoliaScheduler.runForPlayer(plugin, p, () -> {
+                                                p.sendMessage(plugin.getConfigManager().getMessage("rename-cancelled"));
+                                                RenameClaimGUI.openChest(p, profile, plugin);
+                                        }));
                                 }));
 
                 ingredients.put('<', GuiHelper.buildSlot(config.back.material, config.back.name, config.back.lore,

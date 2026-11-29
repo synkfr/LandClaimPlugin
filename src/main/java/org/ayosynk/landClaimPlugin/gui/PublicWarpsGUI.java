@@ -55,9 +55,7 @@ public class PublicWarpsGUI {
                                 ClaimProfile ownerProfile = plugin.getClaimManager().getProfile(ownerId);
                                 String ownerName = ownerProfile != null
                                                 ? ownerProfile.getDisplayOwnerName()
-                                                : Bukkit.getOfflinePlayer(ownerId).getName();
-                                if (ownerName == null)
-                                        ownerName = ownerId.toString();
+                                                : org.ayosynk.landClaimPlugin.util.PlayerLookup.resolveName(ownerId);
                                 final String finalOwnerName = ownerName;
 
                                 contentItems.add(new GuiItem() {
@@ -80,15 +78,12 @@ public class PublicWarpsGUI {
                                                                         p.sendMessage(cm.getMessage("in-combat"));
                                                                         return;
                                                                 }
-                                                                p.teleportAsync(finalWarp.getLocation())
-                                                                                .thenAccept(success -> {
-                                                                                        if (success) {
-                                                                                                p.sendMessage(cm.getMessage(
-                                                                                                                "publicwarps-teleported",
-                                                                                                                "<owner>", finalOwnerName,
-                                                                                                                "<name>", finalWarp.getName()));
-                                                                                        }
-                                                                                });
+                                                                org.ayosynk.landClaimPlugin.commands.ClaimCommand.teleportWarpSafely(
+                                                                                p, finalWarp.getLocation(),
+                                                                                cm.getMessage(
+                                                                                                "publicwarps-teleported",
+                                                                                                "<owner>", finalOwnerName,
+                                                                                                "<name>", finalWarp.getName()));
                                                         }
                                                 };
                                         }

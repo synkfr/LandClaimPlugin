@@ -1,6 +1,7 @@
 package org.ayosynk.landClaimPlugin.gui;
 
 import org.ayosynk.landClaimPlugin.util.FoliaScheduler;
+import org.ayosynk.landClaimPlugin.util.PlayerLookup;
 import net.kyori.adventure.text.Component;
 import org.ayosynk.landClaimPlugin.LandClaimPlugin;
 import org.ayosynk.landClaimPlugin.config.menus.VisitorSettingsConfig;
@@ -9,10 +10,8 @@ import org.ayosynk.landClaimPlugin.gui.framework.GuiItem;
 import org.ayosynk.landClaimPlugin.gui.framework.PaginatedGui;
 import org.ayosynk.landClaimPlugin.gui.framework.SlotDefinition;
 import org.ayosynk.landClaimPlugin.models.ClaimProfile;
-import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.*;
 
@@ -28,9 +27,7 @@ public class PlayerTrustPermissionGUI {
                         // Reuse the same flag catalog as visitor settings
                         VisitorSettingsConfig config = plugin.getConfigManager().getVisitorSettingsConfig();
 
-                        String targetName = Bukkit.getOfflinePlayer(targetPlayerId).getName();
-                        if (targetName == null)
-                                targetName = targetPlayerId.toString();
+                        String targetName = PlayerLookup.resolveName(targetPlayerId);
 
                         List<GuiItem> contentItems = new ArrayList<>();
 

@@ -48,12 +48,10 @@ public class WarpManagementGUI {
                                                         WarpControlPanelGUI.open(p, profile, plugin, warp);
                                                 } else {
                                                         p.closeInventory();
-                                                        p.teleportAsync(warp.getLocation()).thenAccept(success -> {
-                                                                if (success) {
-                                                                        p.sendMessage(cm.getMessage("warp-teleport",
+                                                        org.ayosynk.landClaimPlugin.commands.ClaimCommand.teleportWarpSafely(
+                                                                        p, warp.getLocation(),
+                                                                        cm.getMessage("warp-teleport",
                                                                                         "<name>", warp.getName()));
-                                                                }
-                                                        });
                                                 }
                                         };
                                 }

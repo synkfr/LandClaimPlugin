@@ -8,13 +8,10 @@ import org.ayosynk.landClaimPlugin.gui.framework.GuiItem;
 import org.ayosynk.landClaimPlugin.gui.framework.PaginatedGui;
 import org.ayosynk.landClaimPlugin.gui.framework.SlotDefinition;
 import org.ayosynk.landClaimPlugin.models.ClaimProfile;
-import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.SkullMeta;
 import org.ayosynk.landClaimPlugin.gui.framework.ClickAction;
-import org.bukkit.Material;
 
 import java.util.ArrayList;
 import java.util.HashMap;

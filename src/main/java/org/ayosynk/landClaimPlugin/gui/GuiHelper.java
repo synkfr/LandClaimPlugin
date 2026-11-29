@@ -1,19 +1,19 @@
 package org.ayosynk.landClaimPlugin.gui;
 
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.ItemLore;
+import io.papermc.paper.datacomponent.item.ResolvableProfile;
+import io.papermc.paper.datacomponent.item.TooltipDisplay;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.ayosynk.landClaimPlugin.gui.framework.ClickAction;
 import org.ayosynk.landClaimPlugin.gui.framework.SlotDefinition;
 import org.ayosynk.landClaimPlugin.models.ClaimProfile;
 import org.ayosynk.landClaimPlugin.LandClaimPlugin;
-import org.bukkit.Bukkit;
 import org.bukkit.Material;
-import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
-import org.bukkit.inventory.meta.SkullMeta;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -32,8 +32,17 @@ public final class GuiHelper {
     /** Cached MiniMessage singleton. */
     public static final MiniMessage MM = MiniMessage.miniMessage();
 
-    /** Pre-allocated ItemFlag array to avoid per-item enum clones. */
-    private static final ItemFlag[] ALL_FLAGS = ItemFlag.values();
+    private static final TooltipDisplay CLEAN_TOOLTIP = TooltipDisplay.tooltipDisplay()
+            .addHiddenComponents(
+                    DataComponentTypes.ATTRIBUTE_MODIFIERS,
+                    DataComponentTypes.ENCHANTMENTS,
+                    DataComponentTypes.STORED_ENCHANTMENTS,
+                    DataComponentTypes.POTION_CONTENTS)
+            .build();
+
+    private static final TooltipDisplay HIDDEN_TOOLTIP = TooltipDisplay.tooltipDisplay()
+            .hideTooltip(true)
+            .build();
 
     private static final int MAX_ITEM_CACHE = 512;
     private static final Map<String, Material> MATERIAL_CACHE = new ConcurrentHashMap<>();
@@ -129,40 +138,33 @@ public final class GuiHelper {
     /** Builds a clean non-italic dynamic item without hitting the static template cache. */
     public static ItemStack buildItem(Material material, Component displayName, List<Component> lore) {
         ItemStack item = new ItemStack(material != null ? material : Material.STONE);
-        ItemMeta meta = item.getItemMeta();
-        if (meta == null) return item;
-        applyCleanMeta(meta, displayName, lore, false);
-        item.setItemMeta(meta);
+        applyComponents(item, displayName, lore, false);
         return item;
     }
 
-    /** Builds a player head using Paper PlayerProfile to avoid synchronous offline lookups. */
+    /** Builds a player head using Paper DataComponents to avoid synchronous offline lookups. */
     public static ItemStack buildPlayerHead(UUID uuid, String playerName, Component displayName, List<Component> lore) {
         ItemStack skull = new ItemStack(Material.PLAYER_HEAD);
-        SkullMeta meta = (SkullMeta) skull.getItemMeta();
-        if (meta == null) return skull;
         if (uuid != null) {
-            if (playerName != null && !playerName.isBlank()) {
-                meta.setPlayerProfile(Bukkit.createProfile(uuid, playerName));
-            } else {
-                meta.setPlayerProfile(Bukkit.createProfile(uuid));
+            ResolvableProfile.Builder profileBuilder = ResolvableProfile.resolvableProfile().uuid(uuid);
+            if (isValidUsername(playerName)) {
+                profileBuilder.name(playerName);
             }
+            skull.setData(DataComponentTypes.PROFILE, profileBuilder.build());
+        } else if (isValidUsername(playerName)) {
+            skull.setData(DataComponentTypes.PROFILE, ResolvableProfile.resolvableProfile().name(playerName).build());
         }
-        applyCleanMeta(meta, displayName, lore, false);
-        skull.setItemMeta(meta);
+        applyComponents(skull, displayName, lore, false);
         return skull;
     }
 
     /** Builds a player head directly from an online player's already-loaded skin profile. */
     public static ItemStack buildPlayerHead(Player player, Component displayName, List<Component> lore) {
         ItemStack skull = new ItemStack(Material.PLAYER_HEAD);
-        SkullMeta meta = (SkullMeta) skull.getItemMeta();
-        if (meta == null) return skull;
         if (player != null) {
-            meta.setPlayerProfile(player.getPlayerProfile());
+            skull.setData(DataComponentTypes.PROFILE, ResolvableProfile.resolvableProfile(player.getPlayerProfile()));
         }
-        applyCleanMeta(meta, displayName, lore, false);
-        skull.setItemMeta(meta);
+        applyComponents(skull, displayName, lore, false);
         return skull;
     }
 
@@ -185,8 +187,6 @@ public final class GuiHelper {
 
         Material mat = resolveMaterial(normMat);
         ItemStack item = new ItemStack(mat);
-        ItemMeta meta = item.getItemMeta();
-        if (meta == null) return item;
 
         Component displayName = (name != null && !name.isEmpty()) ? MM.deserialize("<i:false>" + name) : null;
         List<Component> loreComponents = null;
@@ -203,28 +203,46 @@ public final class GuiHelper {
             }
         }
 
-        applyCleanMeta(meta, displayName, loreComponents, glow);
-        item.setItemMeta(meta);
+        boolean isBlankFiller = (name == null || name.isBlank()) && (loreComponents == null || loreComponents.isEmpty()) && !glow;
+        if (isBlankFiller) {
+            item.setData(DataComponentTypes.CUSTOM_NAME, Component.empty());
+            item.setData(DataComponentTypes.TOOLTIP_DISPLAY, HIDDEN_TOOLTIP);
+        } else {
+            applyComponents(item, displayName, loreComponents, glow);
+        }
+
         ITEM_CACHE.put(key, item);
         return item.clone();
     }
 
-    private static void applyCleanMeta(ItemMeta meta, Component displayName, List<Component> lore, boolean glow) {
-        meta.addItemFlags(ALL_FLAGS);
-        try {
-            meta.setAttributeModifiers(com.google.common.collect.LinkedListMultimap.create());
-        } catch (Exception ignored) {
-        }
+    private static void applyComponents(ItemStack item, Component displayName, List<Component> lore, boolean glow) {
+        item.setData(DataComponentTypes.TOOLTIP_DISPLAY, CLEAN_TOOLTIP);
         if (displayName != null) {
-            meta.displayName(displayName);
+            item.setData(DataComponentTypes.CUSTOM_NAME, displayName.decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE));
         }
         if (lore != null && !lore.isEmpty()) {
-            meta.lore(lore);
+            List<Component> cleanLore = new ArrayList<>(lore.size());
+            for (Component line : lore) {
+                cleanLore.add(line.decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE));
+            }
+            item.setData(DataComponentTypes.LORE, ItemLore.lore(cleanLore));
         }
         if (glow) {
-            meta.addEnchant(Enchantment.UNBREAKING, 1, true);
-            meta.addItemFlags(ItemFlag.HIDE_ENCHANTS);
+            item.setData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
         }
+    }
+
+    private static boolean isValidUsername(String name) {
+        if (name == null || name.isEmpty() || name.length() > 16) {
+            return false;
+        }
+        for (int i = 0; i < name.length(); i++) {
+            char c = name.charAt(i);
+            boolean valid = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+                    || (c >= '0' && c <= '9') || c == '_';
+            if (!valid) return false;
+        }
+        return true;
     }
 
     private static Material resolveMaterial(String upperName) {

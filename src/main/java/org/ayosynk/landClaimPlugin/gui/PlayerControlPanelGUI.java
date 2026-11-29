@@ -1,6 +1,7 @@
 package org.ayosynk.landClaimPlugin.gui;
 
-import org.ayosynk.landClaimPlugin.util.FoliaScheduler;
+import org.ayosynk.landClaimPlugin.commands.BanCommand;
+import org.ayosynk.landClaimPlugin.gui.dialog.ClaimDialogs;
 import net.kyori.adventure.text.Component;
 import org.ayosynk.landClaimPlugin.LandClaimPlugin;
 import org.ayosynk.landClaimPlugin.config.menus.PlayerControlPanelConfig;
@@ -40,7 +41,8 @@ public class PlayerControlPanelGUI {
                 p.sendMessage(cm.getMessage("gui.only-owner-transfer"));
                 return;
             }
-            ConfirmationGUI.open(p, cm.getRawTemplate("gui.confirm-transfer", "<player>", targetPlayerName),
+            ClaimDialogs.confirm(plugin, p, cm.getRawTemplate("gui.confirm-transfer", "<player>", targetPlayerName),
+                    "",
                     () -> {
                         plugin.getClaimManager().transferOwnership(profile.getProfileId(), targetPlayerId);
                         p.sendMessage(cm.getMessage("gui.ownership-transferred", "<player>", targetPlayerName));
@@ -49,7 +51,8 @@ public class PlayerControlPanelGUI {
         }));
         ingredients.put('K', buildPlayerSlotWithAction(config.kickPlayer, targetPlayerName, (p, e) -> {
             var cm = plugin.getConfigManager();
-            ConfirmationGUI.open(p, cm.getRawTemplate("gui.confirm-kick", "<player>", targetPlayerName),
+            ClaimDialogs.confirm(plugin, p, cm.getRawTemplate("gui.confirm-kick", "<player>", targetPlayerName),
+                    "",
                     () -> {
                         profile.removeMember(targetPlayerId);
                         plugin.getCacheManager().getProfileCache().put(profile.getProfileId(), profile);
@@ -65,13 +68,9 @@ public class PlayerControlPanelGUI {
                 p.sendMessage(cm.getMessage("bans.already-banned", "<player>", targetPlayerName));
                 return;
             }
-            ConfirmationGUI.open(p, cm.getRawTemplate("gui.confirm-ban", "<player>", targetPlayerName),
-                    () -> {
-                        org.ayosynk.landClaimPlugin.commands.BanCommand banCmd =
-                                new org.ayosynk.landClaimPlugin.commands.BanCommand(plugin,
-                                        plugin.getClaimManager(), cm);
-                        banCmd.applyBan(p, profile, targetPlayerId, targetPlayerName);
-                    },
+            ClaimDialogs.confirm(plugin, p, cm.getRawTemplate("gui.confirm-ban", "<player>", targetPlayerName),
+                    cm.getRawTemplate("bedrock.geyser-ban-content", "<player>", targetPlayerName),
+                    () -> BanCommand.finishBan(plugin, p, profile, targetPlayerId, targetPlayerName),
                     () -> PlayerControlPanelGUI.open(p, profile, plugin, targetPlayerId, targetPlayerName));
         }));
         ingredients.put('B', buildPlayerSlotWithAction(config.back, targetPlayerName,
