@@ -11,20 +11,25 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.attribute.AttributeModifier;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Integrates claims with the native Minecraft 1.21.6+ Player Locator Bar.
+ * Integrates claims with the native Minecraft/Paper Player Locator Bar.
  * <ul>
  *     <li>When {@link ClaimProfile#isHideFromLocatorBar()} is enabled, players standing
  *         inside the claim receive a transient {@code -1.0} {@link AttributeModifier}
  *         on {@link Attribute#WAYPOINT_TRANSMIT_RANGE}, hiding their dot cleanly.</li>
- *     <li>When visible and {@code locator-bar.color-tinting} is enabled, a player's
- *         waypoint adopts the claim's configured hex color via {@code Player#setWaypointColor}.</li>
+ *     <li>When visible and {@code locator-bar.color-tinting} is enabled on Paper 1.21.11+,
+ *         a player's waypoint adopts the claim's configured hex color via
+ *         {@code LivingEntity#setWaypointColor}.</li>
  * </ul>
  */
 public class LocatorBarManager {
@@ -32,6 +37,7 @@ public class LocatorBarManager {
     private static final NamespacedKey STEALTH_MODIFIER_KEY = new NamespacedKey("landclaim", "locator_stealth");
     private static final AttributeModifier STEALTH_MODIFIER = new AttributeModifier(
             STEALTH_MODIFIER_KEY, -1.0, AttributeModifier.Operation.MULTIPLY_SCALAR_1);
+    private static final MethodHandle SET_WAYPOINT_COLOR = resolveSetWaypointColor();
 
     private static final Map<String, Color> COLOR_CACHE = new ConcurrentHashMap<>();
 
@@ -60,9 +66,9 @@ public class LocatorBarManager {
 
         if (!hide && config.colorTinting && profileAtLoc != null && profileAtLoc.getClaimColor() != null) {
             Color color = parseBukkitColor(profileAtLoc.getClaimColor());
-            player.setWaypointColor(color);
+            setWaypointColorSafe(player, color);
         } else {
-            player.setWaypointColor(null);
+            setWaypointColorSafe(player, null);
         }
     }
 
@@ -98,7 +104,29 @@ public class LocatorBarManager {
             return;
         }
         setStealth(player, false);
-        player.setWaypointColor(null);
+        setWaypointColorSafe(player, null);
+    }
+
+    private static MethodHandle resolveSetWaypointColor() {
+        try {
+            return MethodHandles.publicLookup().findVirtual(
+                    LivingEntity.class,
+                    "setWaypointColor",
+                    MethodType.methodType(void.class, Color.class));
+        } catch (Throwable ignored) {
+            // Available on Paper 1.21.11+; stealth attribute still works on 1.21.7-1.21.10.
+            return null;
+        }
+    }
+
+    private static void setWaypointColorSafe(Player player, Color color) {
+        if (SET_WAYPOINT_COLOR == null) {
+            return;
+        }
+        try {
+            SET_WAYPOINT_COLOR.invokeExact((LivingEntity) player, color);
+        } catch (Throwable ignored) {
+        }
     }
 
     /**
