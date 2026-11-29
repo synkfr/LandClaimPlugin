@@ -167,13 +167,6 @@
             <version>${okaeri.version}</version>
         </dependency>
 
-        <!-- Command Framework -->
-        <dependency>
-            <groupId>org.incendo</groupId>
-            <artifactId>cloud-paper</artifactId>
-            <version>${cloud.version}</version>
-        </dependency>
-
         <!-- Database & Caching -->
         <dependency>
             <groupId>com.zaxxer</groupId>
