@@ -21,7 +21,7 @@ public class SellCommand implements LandClaimCommand {
     @Override
     public void register(LiteralArgumentBuilder<CommandSourceStack> claimRoot) {
         claimRoot.then(Commands.literal("sell")
-                .then(Commands.argument("profile", StringArgumentType.word())
+                .then(Commands.argument("profile", StringArgumentType.string())
                         .then(Commands.argument("price", DoubleArgumentType.doubleArg(0.01))
                                 .executes(ctx -> {
                                     String profileName = StringArgumentType.getString(ctx, "profile");
