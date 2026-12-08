@@ -110,7 +110,8 @@ public class SQLProfileDao implements ProfileDao {
                     "ALTER TABLE " + p + "claim_profiles ADD COLUMN bonus_warp_slots INT DEFAULT 0",
                     "ALTER TABLE " + p + "claim_profiles ADD COLUMN tnt_enabled BOOLEAN DEFAULT FALSE",
                     "ALTER TABLE " + p + "claim_profiles ADD COLUMN mob_spawning_enabled BOOLEAN DEFAULT TRUE",
-                    "ALTER TABLE " + p + "claim_profiles ADD COLUMN locator_bar_private BOOLEAN DEFAULT FALSE"
+                    "ALTER TABLE " + p + "claim_profiles ADD COLUMN locator_bar_private BOOLEAN DEFAULT FALSE",
+                    "ALTER TABLE " + p + "claim_profiles ADD COLUMN fluid_flow_enabled BOOLEAN DEFAULT FALSE"
             };
             for (String alter : alters) {
                 try (PreparedStatement stmt = conn.prepareStatement(alter)) {
@@ -133,9 +134,9 @@ public class SQLProfileDao implements ProfileDao {
 
             String upsertProfile = sqlite
                     ? "INSERT OR REPLACE INTO " + p
-                            + "claim_profiles (owner_id, name, claim_color, vis_mode, title_enabled, enter_title, leave_title, enter_title_mode, leave_title_mode, owner_alias, pvp_enabled, pvp_timer_end, real_owner_id, bonus_role_slots, bonus_member_slots, bonus_warp_slots, tnt_enabled, mob_spawning_enabled, locator_bar_private) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+                            + "claim_profiles (owner_id, name, claim_color, vis_mode, title_enabled, enter_title, leave_title, enter_title_mode, leave_title_mode, owner_alias, pvp_enabled, pvp_timer_end, real_owner_id, bonus_role_slots, bonus_member_slots, bonus_warp_slots, tnt_enabled, mob_spawning_enabled, locator_bar_private, fluid_flow_enabled) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
                     : "INSERT INTO " + p
-                            + "claim_profiles (owner_id, name, claim_color, vis_mode, title_enabled, enter_title, leave_title, enter_title_mode, leave_title_mode, owner_alias, pvp_enabled, pvp_timer_end, real_owner_id, bonus_role_slots, bonus_member_slots, bonus_warp_slots, tnt_enabled, mob_spawning_enabled, locator_bar_private) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE name=VALUES(name), claim_color=VALUES(claim_color), vis_mode=VALUES(vis_mode), title_enabled=VALUES(title_enabled), enter_title=VALUES(enter_title), leave_title=VALUES(leave_title), enter_title_mode=VALUES(enter_title_mode), leave_title_mode=VALUES(leave_title_mode), owner_alias=VALUES(owner_alias), pvp_enabled=VALUES(pvp_enabled), pvp_timer_end=VALUES(pvp_timer_end), real_owner_id=VALUES(real_owner_id), bonus_role_slots=VALUES(bonus_role_slots), bonus_member_slots=VALUES(bonus_member_slots), bonus_warp_slots=VALUES(bonus_warp_slots), tnt_enabled=VALUES(tnt_enabled), mob_spawning_enabled=VALUES(mob_spawning_enabled), locator_bar_private=VALUES(locator_bar_private)";
+                            + "claim_profiles (owner_id, name, claim_color, vis_mode, title_enabled, enter_title, leave_title, enter_title_mode, leave_title_mode, owner_alias, pvp_enabled, pvp_timer_end, real_owner_id, bonus_role_slots, bonus_member_slots, bonus_warp_slots, tnt_enabled, mob_spawning_enabled, locator_bar_private, fluid_flow_enabled) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE name=VALUES(name), claim_color=VALUES(claim_color), vis_mode=VALUES(vis_mode), title_enabled=VALUES(title_enabled), enter_title=VALUES(enter_title), leave_title=VALUES(leave_title), enter_title_mode=VALUES(enter_title_mode), leave_title_mode=VALUES(leave_title_mode), owner_alias=VALUES(owner_alias), pvp_enabled=VALUES(pvp_enabled), pvp_timer_end=VALUES(pvp_timer_end), real_owner_id=VALUES(real_owner_id), bonus_role_slots=VALUES(bonus_role_slots), bonus_member_slots=VALUES(bonus_member_slots), bonus_warp_slots=VALUES(bonus_warp_slots), tnt_enabled=VALUES(tnt_enabled), mob_spawning_enabled=VALUES(mob_spawning_enabled), locator_bar_private=VALUES(locator_bar_private), fluid_flow_enabled=VALUES(fluid_flow_enabled)";
 
             Connection conn = null;
             try {
@@ -163,6 +164,7 @@ public class SQLProfileDao implements ProfileDao {
                     stmt.setBoolean(17, profile.isTntEnabled());
                     stmt.setBoolean(18, profile.isMobSpawningEnabled());
                     stmt.setBoolean(19, profile.isHideFromLocatorBar());
+                    stmt.setBoolean(20, profile.isFluidFlowEnabled());
                     stmt.executeUpdate();
                 }
 
@@ -442,6 +444,7 @@ public class SQLProfileDao implements ProfileDao {
         profile.setTntEnabled(rs.getBoolean("tnt_enabled"));
         profile.setMobSpawningEnabled(rs.getObject("mob_spawning_enabled") == null || rs.getBoolean("mob_spawning_enabled"));
         profile.setHideFromLocatorBar(rs.getBoolean("locator_bar_private"));
+        profile.setFluidFlowEnabled(rs.getBoolean("fluid_flow_enabled"));
 
         loadChunks(conn, p, profile);
         loadVisitorFlags(conn, p, profile);

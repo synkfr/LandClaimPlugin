@@ -49,6 +49,7 @@ public class ClaimProfile {
     private boolean tntEnabled = false;
     private boolean mobSpawningEnabled = true;
     private boolean hideFromLocatorBar = false;
+    private boolean fluidFlowEnabled = false;
 
     // Bonus slots from purchasing
     private int bonusRoleSlots = 0;
@@ -228,6 +229,14 @@ public class ClaimProfile {
 
     public void setHideFromLocatorBar(boolean hideFromLocatorBar) {
         this.hideFromLocatorBar = hideFromLocatorBar;
+    }
+
+    public boolean isFluidFlowEnabled() {
+        return fluidFlowEnabled;
+    }
+
+    public void setFluidFlowEnabled(boolean fluidFlowEnabled) {
+        this.fluidFlowEnabled = fluidFlowEnabled;
     }
 
     // --- Chunks ---

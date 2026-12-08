@@ -87,6 +87,14 @@ public class ClaimSettingsConfig extends OkaeriConfig {
                     "<color:#A0A0A0>Allow or block natural mob spawns",
                     "<color:#A0A0A0>inside this claim. Status <mob_spawning_status>"));
 
+    @Comment("Cross-Border Fluid Flow Toggle Button")
+    public ItemConfig fluidFlowToggle = new ItemConfig(
+            "WATER_BUCKET",
+            "<color:#00E262>Cross-Border Fluid Flow",
+            List.of(
+                    "<color:#A0A0A0>Allow water and lava to flow into",
+                    "<color:#A0A0A0>this claim from outside. Status <fluid_flow_status>"));
+
     @Comment("Abandon All Button")
     public ItemConfig abandonAll = new ItemConfig(
             "FLOWER_BANNER_PATTERN",

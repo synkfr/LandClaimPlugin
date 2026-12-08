@@ -289,6 +289,17 @@ public final class ClaimDialogs {
                         openClaimSettings(player, profile, plugin);
                     }));
 
+            String fluidState = profile.isFluidFlowEnabled() ? "<color:#00E262>ON" : "<color:#E20000>OFF";
+            actions.add(callbackButton(plugin, player,
+                    mm("<color:#00E262><b>Fluid Flow <color:#A0A0A0>· " + fluidState),
+                    loreToTooltip(config.fluidFlowToggle.lore), 150, (v, a) -> {
+                        boolean next = !profile.isFluidFlowEnabled();
+                        profile.setFluidFlowEnabled(next);
+                        plugin.getClaimManager().saveAndSync(profile);
+                        player.sendMessage(cm.getMessage(next ? "fluid-flow-enabled" : "fluid-flow-disabled"));
+                        openClaimSettings(player, profile, plugin);
+                    }));
+
             String locatorState = profile.isHideFromLocatorBar() ? "<color:#E2B700>HIDDEN" : "<color:#00E262>VISIBLE";
             actions.add(callbackButton(plugin, player,
                     mm("<color:#FFFFFF><b>Locator Bar <color:#A0A0A0>· " + locatorState),

@@ -45,7 +45,7 @@ public class ClaimSettingsGUI {
                                 "1 1 1 1 O 1 1 1 1",
                                 "1 2 2 2 2 2 2 2 1",
                                 "2 N C R W V T A 2",
-                                "1 2 2 E 2 M 2 2 1",
+                                "1 2 E 2 M 2 F 2 1",
                                 "1 1 1 1 B 1 1 1 1"
                 };
 
@@ -134,6 +134,12 @@ public class ClaimSettingsGUI {
                 ingredients.put('M', canManageSettings ? buildToggleSlot(config.mobSpawningToggle, "<mob_spawning_status>",
                                 profile.isMobSpawningEnabled(), () -> profile.setMobSpawningEnabled(!profile.isMobSpawningEnabled()),
                                 () -> profile.isMobSpawningEnabled(), "mob-spawning-enabled", "mob-spawning-disabled",
+                                profile, player, ownerName, claimName, plugin)
+                                : GuiHelper.buildSlot(config.filler2.material, config.filler2.name, config.filler2.lore));
+
+                ingredients.put('F', canManageSettings ? buildToggleSlot(config.fluidFlowToggle, "<fluid_flow_status>",
+                                profile.isFluidFlowEnabled(), () -> profile.setFluidFlowEnabled(!profile.isFluidFlowEnabled()),
+                                () -> profile.isFluidFlowEnabled(), "fluid-flow-enabled", "fluid-flow-disabled",
                                 profile, player, ownerName, claimName, plugin)
                                 : GuiHelper.buildSlot(config.filler2.material, config.filler2.name, config.filler2.lore));
 

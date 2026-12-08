@@ -225,6 +225,8 @@ public class MessagesConfig extends OkaeriConfig {
         public String tntDisabled = "<color:#00E262>TNT explosions <color:#FFFFFF>blocked <color:#00E262>in this claim.";
         public String mobSpawningEnabled = "<color:#00E262>Mob spawning <color:#FFFFFF>enabled <color:#00E262>in this claim.";
         public String mobSpawningDisabled = "<color:#E2B700>Mob spawning <color:#FFFFFF>disabled <color:#E2B700>in this claim.";
+        public String fluidFlowEnabled = "<color:#E2B700>Cross-border fluid flow <color:#FFFFFF>enabled <color:#E2B700>for this claim.";
+        public String fluidFlowDisabled = "<color:#00E262>Cross-border fluid flow <color:#FFFFFF>blocked <color:#00E262>for this claim.";
         public String unstuckCooldown = "<color:#E20000>Wait <color:#FFFFFF><seconds>s <color:#E20000>before running unstuck again.";
         public String unstuckSuccess = "<color:#00E262>Moved to nearest safe wilderness.";
         public String unstuckNotInClaim = "<color:#E20000>You are not inside a claim.";

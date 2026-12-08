@@ -144,7 +144,7 @@ The `squaremap` and `Pl3xMap` hooks both wait for the corresponding plugin's `Pl
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| `protection.preventCrossBorderFluidFlow` | Boolean | `true` | Stop water and lava from flowing into a claim from wilderness or another claim |
+| `protection.preventCrossBorderFluidFlow` | Boolean | `true` | Stop water and lava from flowing into a claim from wilderness or another claim unless the target claim enables `fluidFlowToggle` in Claim Settings |
 | `protection.preventCrossBorderDispensers` | Boolean | `true` | Stop dispensers outside a claim from dispensing liquids or items into an adjacent claimed chunk |
 
 ### Wilderness Protection
@@ -347,6 +347,7 @@ Players with ownership or `MANAGE_SETTINGS` can toggle per-claim protection opti
 | Visibility | `DISPLAY_ENTITY` | `visibility` | Switch border visualization between Display Entities and Particles |
 | TNT explosions | `false` | `tntToggle` | Allow or block TNT (`PRIMED_TNT` and TNT minecarts) explosions inside the claim while keeping creepers and other explosions blocked |
 | Mob spawning | `true` | `mobSpawningToggle` | Toggle natural, spawner, trial spawner, patrol, raid, portal, trap, and reinforcement spawns while preserving breeding and custom spawns |
+| Cross-border fluid flow | `false` | `fluidFlowToggle` | Allow or block water and lava flowing into the claim from wilderness or another claim (when `protection.preventCrossBorderFluidFlow` is `true`) |
 | Locator Bar privacy | `false` | Dialog toggle | Hide players inside the claim from the 1.21.6+ Locator Bar |
 
 All GUI menus under `plugins/LandClaimPlugin/menus/` support custom Bukkit materials, MiniMessage names, and lore.

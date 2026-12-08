@@ -127,7 +127,7 @@ public class BlockProtectionListener implements Listener {
         if (cfg == null || !cfg.protection.preventCrossBorderFluidFlow) {
             return;
         }
-        if (isCrossBorderBlocked(source, event.getToBlock())) {
+        if (isCrossBorderBlocked(source, event.getToBlock(), true)) {
             event.setCancelled(true);
         }
     }
@@ -142,12 +142,12 @@ public class BlockProtectionListener implements Listener {
         if (!(source.getBlockData() instanceof Directional directional)) {
             return;
         }
-        if (isCrossBorderBlocked(source, source.getRelative(directional.getFacing()))) {
+        if (isCrossBorderBlocked(source, source.getRelative(directional.getFacing()), false)) {
             event.setCancelled(true);
         }
     }
 
-    private boolean isCrossBorderBlocked(Block source, Block target) {
+    private boolean isCrossBorderBlocked(Block source, Block target, boolean checkClaimFluidToggle) {
         int sourceCx = source.getX() >> 4;
         int sourceCz = source.getZ() >> 4;
         int targetCx = target.getX() >> 4;
@@ -161,6 +161,9 @@ public class BlockProtectionListener implements Listener {
         }
         ClaimProfile targetProfile = claimManager.getProfileAt(new ChunkPosition(targetWorld, targetCx, targetCz));
         if (targetProfile == null) {
+            return false;
+        }
+        if (checkClaimFluidToggle && targetProfile.isFluidFlowEnabled()) {
             return false;
         }
         ClaimProfile sourceProfile = claimManager.getProfileAt(new ChunkPosition(sourceWorld, sourceCx, sourceCz));

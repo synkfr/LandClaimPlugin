@@ -44,6 +44,7 @@ Primary table for claim profile metadata and per-claim toggles.
 | `bonus_warp_slots` | `INT` | Default `0` | Purchased extra warp slots |
 | `tnt_enabled` | `BOOLEAN` | Default `FALSE` | Per-claim TNT explosion toggle |
 | `mob_spawning_enabled` | `BOOLEAN` | Default `TRUE` | Per-claim natural and spawner mob spawning toggle |
+| `fluid_flow_enabled` | `BOOLEAN` | Default `FALSE` | Per-claim cross-border fluid flow toggle |
 | `locator_bar_private` | `BOOLEAN` | Default `FALSE` | Hide players inside the claim on the 1.21.6+ Locator Bar |
 
 ### `lc_claimed_chunks`
