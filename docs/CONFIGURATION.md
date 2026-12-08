@@ -140,6 +140,13 @@ Geyser-Spigot and Floodgate are listed in `soft-depend` so the server attempts t
 The `squaremap` and `Pl3xMap` hooks both wait for the corresponding plugin's `PluginEnableEvent` and retry their API call on the next tick if the API isn't ready yet. Markers should appear automatically after a `/claim reload` or after a fresh claim. If you do not see your claims on the live map, confirm the world is enabled in your map plugin's config (for example, `squaremap/config.yml` `worlds`), confirm the chunk uses the Bukkit world name reported to the plugin, and run `/claim admin reload` to force a full map refresh.
 :::
 
+### Cross-Border Protection (`protection.*`)
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| `protection.preventCrossBorderFluidFlow` | Boolean | `true` | Stop water and lava from flowing into a claim from wilderness or another claim |
+| `protection.preventCrossBorderDispensers` | Boolean | `true` | Stop dispensers outside a claim from dispensing liquids or items into an adjacent claimed chunk |
+
 ### Wilderness Protection
 
 | Key | Type | Default | Description |

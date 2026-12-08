@@ -1,6 +1,7 @@
 package org.ayosynk.landClaimPlugin.listeners.protections;
 
 import org.ayosynk.landClaimPlugin.LandClaimPlugin;
+import org.ayosynk.landClaimPlugin.config.PluginConfig;
 import org.ayosynk.landClaimPlugin.managers.ClaimManager;
 import org.ayosynk.landClaimPlugin.managers.ConfigManager;
 import org.ayosynk.landClaimPlugin.managers.PermissionResolver;
@@ -10,11 +11,14 @@ import org.ayosynk.landClaimPlugin.models.ChunkPosition;
 import org.ayosynk.landClaimPlugin.models.ClaimProfile;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
+import org.bukkit.block.data.Directional;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockDispenseEvent;
+import org.bukkit.event.block.BlockFromToEvent;
 import io.papermc.paper.event.player.PlayerOpenSignEvent;
 import org.bukkit.event.block.BlockIgniteEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
@@ -111,5 +115,55 @@ public class BlockProtectionListener implements Listener {
         if (event.getItem().getType() == Material.BONE_MEAL) {
             checkPermission(event.getPlayer(), event.getClickedBlock(), event, "USE_FERTILIZER");
         }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onFluidFlow(BlockFromToEvent event) {
+        Block source = event.getBlock();
+        if (!source.isLiquid()) {
+            return;
+        }
+        PluginConfig cfg = configManager.getPluginConfig();
+        if (cfg == null || !cfg.protection.preventCrossBorderFluidFlow) {
+            return;
+        }
+        if (isCrossBorderBlocked(source, event.getToBlock())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onBlockDispense(BlockDispenseEvent event) {
+        PluginConfig cfg = configManager.getPluginConfig();
+        if (cfg == null || !cfg.protection.preventCrossBorderDispensers) {
+            return;
+        }
+        Block source = event.getBlock();
+        if (!(source.getBlockData() instanceof Directional directional)) {
+            return;
+        }
+        if (isCrossBorderBlocked(source, source.getRelative(directional.getFacing()))) {
+            event.setCancelled(true);
+        }
+    }
+
+    private boolean isCrossBorderBlocked(Block source, Block target) {
+        int sourceCx = source.getX() >> 4;
+        int sourceCz = source.getZ() >> 4;
+        int targetCx = target.getX() >> 4;
+        int targetCz = target.getZ() >> 4;
+        String targetWorld = target.getWorld().getName();
+        String sourceWorld = source.getWorld().getName();
+
+        // Fast bit-shift check avoids chunk lookups when flow stays in the same chunk.
+        if (sourceCx == targetCx && sourceCz == targetCz && sourceWorld.equals(targetWorld)) {
+            return false;
+        }
+        ClaimProfile targetProfile = claimManager.getProfileAt(new ChunkPosition(targetWorld, targetCx, targetCz));
+        if (targetProfile == null) {
+            return false;
+        }
+        ClaimProfile sourceProfile = claimManager.getProfileAt(new ChunkPosition(sourceWorld, sourceCx, sourceCz));
+        return sourceProfile == null || !sourceProfile.getProfileId().equals(targetProfile.getProfileId());
     }
 }

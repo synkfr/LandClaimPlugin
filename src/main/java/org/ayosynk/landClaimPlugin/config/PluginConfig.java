@@ -32,6 +32,9 @@ public class PluginConfig extends OkaeriConfig {
     @Comment("Unclaimed chunk restrictions for survival or town-style servers.")
     public WildernessProtectionConfig wildernessProtection = new WildernessProtectionConfig();
 
+    @Comment("Cross-border anti-griefing protections for claims.")
+    public ProtectionConfig protection = new ProtectionConfig();
+
     @Comment("Automatic cleanup for claims owned by inactive players.")
     public DecayConfig decay = new DecayConfig();
 
@@ -145,6 +148,14 @@ public class PluginConfig extends OkaeriConfig {
         @Comment("Hex border color without '#'.")
         public String borderColor = "3366FF";
         public double borderOpacity = 0.8;
+    }
+
+    public static class ProtectionConfig extends OkaeriConfig {
+        @Comment("Stop water and lava from flowing into a claim from wilderness or another claim.")
+        public boolean preventCrossBorderFluidFlow = true;
+
+        @Comment("Stop dispensers outside a claim from dispensing into an adjacent claimed chunk.")
+        public boolean preventCrossBorderDispensers = true;
     }
 
     public static class WildernessProtectionConfig extends OkaeriConfig {
