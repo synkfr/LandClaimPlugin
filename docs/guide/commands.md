@@ -129,6 +129,7 @@ Java clients (`1.21.6+`) receive native Paper `Dialog` screens for Claim Setting
 | `/claim admin decay run` | Trigger a manual scan to decay inactive claims *(Console & In-Game)* |
 | `/claim admin decay exempt <player> [true\|false]` | Toggle or set a player's exemption from claim decay *(Console & In-Game, supports selectors)* |
 | `/claim admin decay list` | List all players manually exempt from claim decay *(Console & In-Game)* |
+| `/claim admin raid [on\|off\|status]` | Toggle global raid mode to open chests, doors, trapdoors, gates, and redstone across all bases *(Console & In-Game)* |
 | `/claim admin reload` | Reload the plugin configuration and messages *(Console & In-Game)* |
 | `/claim reload` | Reload the plugin configuration and messages (Root Shortcut, Console & In-Game) |
 

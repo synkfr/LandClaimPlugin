@@ -25,7 +25,7 @@ Messages support both angle brackets `<owner>` and curly braces `{owner}` interc
 | `claiming.requireConnectedClaims` | Boolean | `false` | Require new claims to touch existing claims owned by the profile |
 | `claiming.allowDiagonalConnections` | Boolean | `true` | Allow diagonal adjacency when `requireConnectedClaims` is true |
 | `claiming.minClaimGap` | Integer | `0` | Minimum chunks between different players' claims (`0` = disabled) |
-| `claiming.worldguardGap` | Integer | `0` | Minimum chunks between claims and WorldGuard regions (`0` = disabled) |
+| `claiming.worldguardGap` | Integer | `0` | Minimum chunks between claims and unflagged WorldGuard regions (`0` = `allow-land-claims` flag checks only; set `__global__` to `deny` and an allowed region to `allow` to restrict claiming to a fixed area) |
 | `claiming.multiProfilesEnabled` | Boolean | `false` | Enable multi-profile support via `/claim profiles` |
 | `claiming.maxProfilesPerPlayer` | Integer | `2` | Maximum profiles a single player can own |
 | `claiming.blockWorld` | List | `[world_nether, world_the_end]` | Worlds where claiming is disabled |
@@ -146,6 +146,15 @@ The `squaremap` and `Pl3xMap` hooks both wait for the corresponding plugin's `Pl
 |-----|------|---------|-------------|
 | `protection.preventCrossBorderFluidFlow` | Boolean | `true` | Stop water and lava from flowing into a claim from wilderness or another claim unless the target claim enables `fluidFlowToggle` in Claim Settings |
 | `protection.preventCrossBorderDispensers` | Boolean | `true` | Stop dispensers outside a claim from dispensing liquids or items into an adjacent claimed chunk |
+
+### Raid Event Mode (`raid.*`)
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| `raid.enabled` | Boolean | `false` | Global raid event state (toggled in-game or via console with `/claim admin raid [on\|off\|status]`) |
+| `raid.openFlags` | List | `[USE_CONTAINERS, USE_DOORS, USE_TRAPDOORS, USE_FENCE_GATES, USE_REDSTONE]` | Permission flags automatically opened across every claim while raid mode is enabled |
+| `raid.forcePvp` | Boolean | `false` | Allow PvP inside all claims while raid mode is enabled |
+| `raid.allowExplosions` | Boolean | `false` | Allow TNT and explosions to damage claims while raid mode is enabled |
 
 ### Wilderness Protection
 
