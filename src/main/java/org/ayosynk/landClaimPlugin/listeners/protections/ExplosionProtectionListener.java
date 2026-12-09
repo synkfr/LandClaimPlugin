@@ -23,9 +23,11 @@ import java.util.List;
 
 public class ExplosionProtectionListener implements Listener {
 
+    private final LandClaimPlugin plugin;
     private final ClaimManager claimManager;
 
     public ExplosionProtectionListener(LandClaimPlugin plugin, ClaimManager claimManager) {
+        this.plugin = plugin;
         this.claimManager = claimManager;
     }
 
@@ -47,6 +49,9 @@ public class ExplosionProtectionListener implements Listener {
 
     private void filterTriggeredBlocks(Player shooter, List<Block> blockList) {
         if (blockList.isEmpty()) {
+            return;
+        }
+        if (plugin != null && plugin.getConfigManager() != null && plugin.getConfigManager().isRaidAllowExplosions()) {
             return;
         }
         if (shooter != null && shooter.hasPermission("landclaim.admin")) {
@@ -76,6 +81,9 @@ public class ExplosionProtectionListener implements Listener {
 
     private void filterProtectedBlocks(Location explosionLoc, List<Block> blockList, boolean allowTnt) {
         if (explosionLoc.getWorld() == null || blockList.isEmpty()) {
+            return;
+        }
+        if (plugin != null && plugin.getConfigManager() != null && plugin.getConfigManager().isRaidAllowExplosions()) {
             return;
         }
         ChunkPosition explosionChunk = new ChunkPosition(explosionLoc);

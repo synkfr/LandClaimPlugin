@@ -162,7 +162,46 @@ public class AdminCommand implements LandClaimCommand {
                     sender.sendMessage(plugin.getConfigManager().getMessage("reloaded"));
                 })));
 
+        admin.then(Commands.literal("raid")
+                .executes(ctx -> CommandHandler.runSender(ctx, "landclaim.admin",
+                        (plugin, sender) -> handleAdminRaid(plugin, sender, null)))
+                .then(Commands.argument("state", StringArgumentType.word())
+                        .suggests((ctx, builder) -> {
+                            String rem = builder.getRemainingLowerCase();
+                            for (String opt : List.of("on", "off", "status")) {
+                                if (opt.startsWith(rem)) builder.suggest(opt);
+                            }
+                            return builder.buildFuture();
+                        })
+                        .executes(ctx -> {
+                            String state = StringArgumentType.getString(ctx, "state");
+                            return CommandHandler.runSender(ctx, "landclaim.admin",
+                                    (plugin, sender) -> handleAdminRaid(plugin, sender, state));
+                        })));
+
         claimRoot.then(admin);
+    }
+
+    private void handleAdminRaid(LandClaimPlugin plugin, CommandSender sender, String arg) {
+        ConfigManager cm = plugin.getConfigManager();
+        if (arg == null) {
+            boolean next = !cm.isRaidEnabled();
+            cm.setRaidEnabled(next);
+            sender.sendMessage(cm.getMessage(next ? "raid-enabled" : "raid-disabled"));
+            return;
+        }
+        switch (arg.toLowerCase(java.util.Locale.ROOT)) {
+            case "on", "enable", "true" -> {
+                cm.setRaidEnabled(true);
+                sender.sendMessage(cm.getMessage("raid-enabled"));
+            }
+            case "off", "disable", "false" -> {
+                cm.setRaidEnabled(false);
+                sender.sendMessage(cm.getMessage("raid-disabled"));
+            }
+            case "status" -> sender.sendMessage(cm.getMessage(cm.isRaidEnabled() ? "raid-status-on" : "raid-status-off"));
+            default -> sender.sendMessage(cm.getMessage("invalid-command"));
+        }
     }
 
     private enum ChunkOp { ADD, SET, REMOVE }

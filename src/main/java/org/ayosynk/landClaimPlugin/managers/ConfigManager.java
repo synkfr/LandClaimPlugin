@@ -59,6 +59,8 @@ public class ConfigManager {
     private List<String> blockedWorlds = List.of();
     private final Set<String> bannedClaimNames = ConcurrentHashMap.newKeySet();
     private final Set<String> defaultVisitorFlags = ConcurrentHashMap.newKeySet();
+    private final Set<String> raidOpenFlags = ConcurrentHashMap.newKeySet();
+    private volatile boolean raidEnabled = false;
     private final Map<String, Supplier<String>> messageIndex = new HashMap<>();
 
     public ConfigManager(LandClaimPlugin plugin) {
@@ -135,6 +137,7 @@ public class ConfigManager {
         blockedWorlds = pluginConfig.claiming.blockWorld.stream().map(String::toLowerCase).toList();
         loadBannedWords();
         loadDefaultVisitorFlags();
+        loadRaidConfig();
     }
 
     private void ensureVisitorAdminFlags() {
@@ -198,6 +201,7 @@ public class ConfigManager {
         blockedWorlds = pluginConfig.claiming.blockWorld.stream().map(String::toLowerCase).toList();
         loadBannedWords();
         loadDefaultVisitorFlags();
+        loadRaidConfig();
     }
 
     public PluginConfig getPluginConfig() { return pluginConfig; }
@@ -264,6 +268,42 @@ public class ConfigManager {
                 }
             }
         }
+    }
+
+    private void loadRaidConfig() {
+        raidOpenFlags.clear();
+        raidEnabled = pluginConfig.raid != null && pluginConfig.raid.enabled;
+        if (pluginConfig.raid != null && pluginConfig.raid.openFlags != null) {
+            for (String flag : pluginConfig.raid.openFlags) {
+                if (flag != null && !flag.isBlank()) {
+                    raidOpenFlags.add(flag.trim().toUpperCase(Locale.ROOT));
+                }
+            }
+        }
+    }
+
+    public boolean isRaidEnabled() {
+        return raidEnabled;
+    }
+
+    public void setRaidEnabled(boolean enabled) {
+        this.raidEnabled = enabled;
+        if (pluginConfig.raid != null) {
+            pluginConfig.raid.enabled = enabled;
+            java.util.concurrent.CompletableFuture.runAsync(() -> pluginConfig.save());
+        }
+    }
+
+    public boolean isRaidFlagOpen(String flag) {
+        return raidEnabled && flag != null && raidOpenFlags.contains(flag.toUpperCase(Locale.ROOT));
+    }
+
+    public boolean isRaidForcePvp() {
+        return raidEnabled && pluginConfig.raid != null && pluginConfig.raid.forcePvp;
+    }
+
+    public boolean isRaidAllowExplosions() {
+        return raidEnabled && pluginConfig.raid != null && pluginConfig.raid.allowExplosions;
     }
 
     // --- MiniMessage formatting & indexed lookup ---

@@ -141,7 +141,7 @@ public class EntityProtectionListener implements Listener {
             } else {
                 ClaimProfile profile = claimManager.getProfileAt(pos);
                 boolean isTnt = remover.getType() == EntityType.TNT || remover.getType() == EntityType.TNT_MINECART;
-                if (profile != null && !(isTnt && profile.isTntEnabled())) {
+                if (profile != null && !configManager.isRaidAllowExplosions() && !(isTnt && profile.isTntEnabled())) {
                     event.setCancelled(true);
                 }
             }

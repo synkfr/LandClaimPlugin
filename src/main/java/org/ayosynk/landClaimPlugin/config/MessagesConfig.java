@@ -88,6 +88,7 @@ public class MessagesConfig extends OkaeriConfig {
         public String alreadyClaimed = "<color:#E20000>Chunk claimed by <color:#FFFFFF><owner><color:#E20000>.";
         public String claimLimitReached = "<color:#E20000>Claim limit reached <color:#A0A0A0>(<color:#FFFFFF><limit><color:#A0A0A0>).";
         public String notConnected = "<color:#E20000>New claims must touch your existing territory.";
+        public String worldguardBlocked = "<color:#E20000>You cannot claim land here due to a WorldGuard region restriction.";
         public String tooCloseToWorldguard = "<color:#E20000>Too close to a WorldGuard region <color:#A0A0A0>(min gap <color:#FFFFFF><gap><color:#A0A0A0>).";
         public String tooCloseToOtherClaim = "<color:#E20000>Too close to another claim <color:#A0A0A0>(min gap <color:#FFFFFF><gap><color:#A0A0A0>).";
         public String notInClaim = "<color:#E20000>You are not inside a claim.";
@@ -227,6 +228,10 @@ public class MessagesConfig extends OkaeriConfig {
         public String mobSpawningDisabled = "<color:#E2B700>Mob spawning <color:#FFFFFF>disabled <color:#E2B700>in this claim.";
         public String fluidFlowEnabled = "<color:#E2B700>Cross-border fluid flow <color:#FFFFFF>enabled <color:#E2B700>for this claim.";
         public String fluidFlowDisabled = "<color:#00E262>Cross-border fluid flow <color:#FFFFFF>blocked <color:#00E262>for this claim.";
+        public String raidEnabled = "<color:#E2B700>Raid mode <color:#00E262>ENABLED<color:#A0A0A0>: bases are now open for raiding.";
+        public String raidDisabled = "<color:#00E262>Raid mode <color:#E20000>DISABLED<color:#A0A0A0>: normal claim protections restored.";
+        public String raidStatusOn = "<color:#A0A0A0>Raid mode is currently <color:#00E262>ON<color:#A0A0A0>.";
+        public String raidStatusOff = "<color:#A0A0A0>Raid mode is currently <color:#E20000>OFF<color:#A0A0A0>.";
         public String unstuckCooldown = "<color:#E20000>Wait <color:#FFFFFF><seconds>s <color:#E20000>before running unstuck again.";
         public String unstuckSuccess = "<color:#00E262>Moved to nearest safe wilderness.";
         public String unstuckNotInClaim = "<color:#E20000>You are not inside a claim.";

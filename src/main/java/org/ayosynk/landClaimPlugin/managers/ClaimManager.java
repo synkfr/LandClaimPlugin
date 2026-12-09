@@ -453,12 +453,11 @@ public class ClaimManager {
         }
 
         int worldGuardGap = configManager.getWorldGuardGap();
-        if (worldGuardGap > 0) {
-            if (isTooCloseToWorldGuardRegion(pos, worldGuardGap)) {
-                player.sendMessage(
-                        configManager.getMessage("too-close-to-worldguard", "<gap>", String.valueOf(worldGuardGap)));
-                return false;
-            }
+        if (isTooCloseToWorldGuardRegion(pos, worldGuardGap)) {
+            player.sendMessage(worldGuardGap > 0
+                    ? configManager.getMessage("too-close-to-worldguard", "<gap>", String.valueOf(worldGuardGap))
+                    : configManager.getMessage("worldguard-blocked"));
+            return false;
         }
 
         int minGap = configManager.getMinClaimGap();
@@ -568,7 +567,7 @@ public class ClaimManager {
                 continue;
             }
 
-            if (worldGuardGap > 0 && isTooCloseToWorldGuardRegion(pos, worldGuardGap)) {
+            if (isTooCloseToWorldGuardRegion(pos, worldGuardGap)) {
                 continue;
             }
 

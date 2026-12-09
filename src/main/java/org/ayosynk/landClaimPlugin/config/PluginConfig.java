@@ -35,6 +35,9 @@ public class PluginConfig extends OkaeriConfig {
     @Comment("Cross-border anti-griefing protections for claims.")
     public ProtectionConfig protection = new ProtectionConfig();
 
+    @Comment("Server-wide raid event overrides toggled via /claim admin raid.")
+    public RaidConfig raid = new RaidConfig();
+
     @Comment("Automatic cleanup for claims owned by inactive players.")
     public DecayConfig decay = new DecayConfig();
 
@@ -86,7 +89,7 @@ public class PluginConfig extends OkaeriConfig {
         @Comment("Minimum chunk gap between different players' claims (0 = disabled).")
         public int minClaimGap = 0;
 
-        @Comment("Minimum chunk gap between claims and WorldGuard regions (0 = disabled).")
+        @Comment("Minimum chunk gap between claims and unflagged WorldGuard regions (0 = flag checks only).")
         public int worldguardGap = 0;
 
         @Comment({
@@ -148,6 +151,25 @@ public class PluginConfig extends OkaeriConfig {
         @Comment("Hex border color without '#'.")
         public String borderColor = "3366FF";
         public double borderOpacity = 0.8;
+    }
+
+    public static class RaidConfig extends OkaeriConfig {
+        @Comment("Enable raid event mode, temporarily opening openFlags across every claim.")
+        public boolean enabled = false;
+
+        @Comment("Permission flags opened across every claim while raid mode is enabled.")
+        public List<String> openFlags = List.of(
+                "USE_CONTAINERS",
+                "USE_DOORS",
+                "USE_TRAPDOORS",
+                "USE_FENCE_GATES",
+                "USE_REDSTONE");
+
+        @Comment("Allow PvP inside every claim while raid mode is enabled.")
+        public boolean forcePvp = false;
+
+        @Comment("Allow explosions and TNT to damage claims while raid mode is enabled.")
+        public boolean allowExplosions = false;
     }
 
     public static class ProtectionConfig extends OkaeriConfig {

@@ -1,10 +1,18 @@
 package org.ayosynk.landClaimPlugin.hooks.wg;
 
+import com.sk89q.worldedit.bukkit.BukkitAdapter;
+import com.sk89q.worldedit.math.BlockVector3;
 import com.sk89q.worldguard.WorldGuard;
+import com.sk89q.worldguard.protection.ApplicableRegionSet;
 import com.sk89q.worldguard.protection.flags.StateFlag;
 import com.sk89q.worldguard.protection.flags.registry.FlagRegistry;
+import com.sk89q.worldguard.protection.managers.RegionManager;
+import com.sk89q.worldguard.protection.regions.ProtectedCuboidRegion;
+import com.sk89q.worldguard.protection.regions.ProtectedRegion;
+import com.sk89q.worldguard.protection.regions.RegionContainer;
+import org.ayosynk.landClaimPlugin.models.ChunkPosition;
 import org.bukkit.Bukkit;
-import org.bukkit.plugin.Plugin;
+import org.bukkit.World;
 
 public class WorldGuardHook {
 
@@ -22,15 +30,13 @@ public class WorldGuardHook {
             ALLOW_LAND_CLAIMS_FLAG = flag;
             registered = true;
         } catch (com.sk89q.worldguard.protection.flags.registry.FlagConflictException e) {
-            // some other plugin registered a flag by the same name already.
             FlagRegistry registry = WorldGuard.getInstance().getFlagRegistry();
             com.sk89q.worldguard.protection.flags.Flag<?> existing = registry.get("allow-land-claims");
             if (existing instanceof StateFlag) {
                 ALLOW_LAND_CLAIMS_FLAG = (StateFlag) existing;
                 registered = true;
             }
-        } catch (Exception e) {
-            // Any other error
+        } catch (Exception ignored) {
         }
     }
 
@@ -38,53 +44,59 @@ public class WorldGuardHook {
         return registered;
     }
 
-    public static boolean isTooCloseToWorldGuardRegion(org.ayosynk.landClaimPlugin.models.ChunkPosition pos, int gap) {
+    public static boolean isTooCloseToWorldGuardRegion(ChunkPosition pos, int gap) {
         if (!registered) return false;
-        
-        org.bukkit.World world = org.bukkit.Bukkit.getWorld(pos.world());
+
+        World world = Bukkit.getWorld(pos.world());
         if (world == null) return false;
 
         try {
-            com.sk89q.worldguard.protection.regions.RegionContainer container = WorldGuard.getInstance().getPlatform().getRegionContainer();
-            com.sk89q.worldguard.protection.managers.RegionManager regionManager = container.get(com.sk89q.worldedit.bukkit.BukkitAdapter.adapt(world));
+            RegionContainer container = WorldGuard.getInstance().getPlatform().getRegionContainer();
+            RegionManager regionManager = container.get(BukkitAdapter.adapt(world));
             if (regionManager == null) return false;
 
             int chunkX = pos.x();
             int chunkZ = pos.z();
 
+            // Evaluate effective WorldGuard flag (respects __global__ DENY + higher-priority ALLOW zones).
+            ApplicableRegionSet targetRegions = regionManager.getApplicableRegions(chunkRegion(world, chunkX, chunkZ));
+            StateFlag.State effective = ALLOW_LAND_CLAIMS_FLAG != null
+                    ? targetRegions.queryState(null, ALLOW_LAND_CLAIMS_FLAG)
+                    : null;
+            if (effective == StateFlag.State.DENY) {
+                return true;
+            }
+            if (gap <= 0) {
+                return false;
+            }
+
             for (int dx = -gap; dx <= gap; dx++) {
                 for (int dz = -gap; dz <= gap; dz++) {
-                    int checkX = (chunkX + dx) * 16;
-                    int checkZ = (chunkZ + dz) * 16;
-
-                    com.sk89q.worldedit.math.BlockVector3 min = com.sk89q.worldedit.math.BlockVector3.at(checkX, world.getMinHeight(), checkZ);
-                    com.sk89q.worldedit.math.BlockVector3 max = com.sk89q.worldedit.math.BlockVector3.at(checkX + 15, world.getMaxHeight(), checkZ + 15);
-                    com.sk89q.worldguard.protection.regions.ProtectedCuboidRegion checkRegion = 
-                            new com.sk89q.worldguard.protection.regions.ProtectedCuboidRegion("temp-claim-check", min, max);
-
-                    com.sk89q.worldguard.protection.ApplicableRegionSet regions = regionManager.getApplicableRegions(checkRegion);
-                    for (com.sk89q.worldguard.protection.regions.ProtectedRegion region : regions) {
-                        if (region.getId().equals("__global__")) {
+                    ApplicableRegionSet regions = regionManager.getApplicableRegions(chunkRegion(world, chunkX + dx, chunkZ + dz));
+                    for (ProtectedRegion region : regions) {
+                        if ("__global__".equals(region.getId())) {
                             continue;
                         }
-                        
-                        boolean allowed = false;
-                        if (ALLOW_LAND_CLAIMS_FLAG != null) {
-                            com.sk89q.worldguard.protection.flags.StateFlag.State flagState = region.getFlag(ALLOW_LAND_CLAIMS_FLAG);
-                            if (flagState == com.sk89q.worldguard.protection.flags.StateFlag.State.ALLOW) {
-                                allowed = true;
-                            }
-                        }
-                        
-                        if (!allowed) {
-                            return true; // Overlaps a region that doesn't explicitly allow land claims
+                        StateFlag.State flagState = ALLOW_LAND_CLAIMS_FLAG != null
+                                ? region.getFlag(ALLOW_LAND_CLAIMS_FLAG)
+                                : null;
+                        if (flagState != StateFlag.State.ALLOW) {
+                            return true; // Overlaps or within gap of a region without ALLOW
                         }
                     }
                 }
             }
         } catch (Exception e) {
-            org.bukkit.Bukkit.getLogger().warning("Error checking WorldGuard regions: " + e.getMessage());
+            Bukkit.getLogger().warning("Error checking WorldGuard regions: " + e.getMessage());
         }
         return false;
+    }
+
+    private static ProtectedCuboidRegion chunkRegion(World world, int chunkX, int chunkZ) {
+        int blockX = chunkX << 4;
+        int blockZ = chunkZ << 4;
+        BlockVector3 min = BlockVector3.at(blockX, world.getMinHeight(), blockZ);
+        BlockVector3 max = BlockVector3.at(blockX + 15, world.getMaxHeight(), blockZ + 15);
+        return new ProtectedCuboidRegion("temp-claim-check", min, max);
     }
 }

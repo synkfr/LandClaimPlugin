@@ -24,6 +24,11 @@ public class PermissionResolver {
         if (playerId == null)
             return false;
 
+        LandClaimPlugin plugin = LandClaimPlugin.getInstance();
+        if (plugin != null && plugin.getConfigManager() != null && plugin.getConfigManager().isRaidFlagOpen(flag)) {
+            return true;
+        }
+
         // 0. Banned players are denied every flag — they are not welcome in the claim
         //    at all. Checked first so an admin-bypass permission or role membership
         //    cannot accidentally grant a banned player back their access.
@@ -52,7 +57,6 @@ public class PermissionResolver {
         }
 
         // 4. Check if player owns or belongs to an allied claim
-        LandClaimPlugin plugin = LandClaimPlugin.getInstance();
         if (plugin != null && plugin.getClaimManager() != null && !profile.getAllyFlags().isEmpty()) {
             String upperFlag = flag.toUpperCase();
             for (var allyEntry : profile.getAllyFlags().entrySet()) {
