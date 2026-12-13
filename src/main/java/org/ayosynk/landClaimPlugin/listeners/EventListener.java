@@ -232,9 +232,9 @@ public class EventListener implements Listener {
         UUID playerId = player.getUniqueId();
 
         // Ban enforcement: if the player is banned from the destination claim, push
-        // them back to their previous position. Admins with landclaim.admin bypass
-        // this — they're not subject to a regular player's ban list.
-        if (!player.hasPermission("landclaim.admin")) {
+        // them back to their previous position. Admins and active raid events bypass
+        // claim bans so owners cannot lock raiders out with /claim ban.
+        if (!player.hasPermission("landclaim.admin") && !configManager.isRaidEnabled()) {
             ClaimProfile toProfile = claimManager.getProfileAt(new ChunkPosition(toChunk));
             if (toProfile != null && toProfile.isBanned(playerId)) {
                 event.setTo(from);
@@ -325,7 +325,7 @@ public class EventListener implements Listener {
      * adjacent chunks first; falls back to a small BFS if all are claimed.
      */
     public void ejectBannedPlayer(Player player, ClaimProfile bannedFrom) {
-        if (player == null || !player.isOnline() || bannedFrom == null) return;
+        if (player == null || !player.isOnline() || bannedFrom == null || configManager.isRaidEnabled()) return;
 
         FoliaScheduler.runForPlayer(plugin, player, () -> {
             ChunkPosition current = new ChunkPosition(player.getLocation().getChunk());
