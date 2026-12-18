@@ -76,9 +76,23 @@ public class BlockProtectionListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onBlockIgnite(BlockIgniteEvent event) {
-        if (event.getPlayer() == null)
+        if (event.getPlayer() == null) {
+            // Fire spreading (or lava lighting) in from outside the claim.
+            Block from = event.getIgnitingBlock();
+            if (from != null && isCrossBorderBlocked(from, event.getBlock(), false)) {
+                event.setCancelled(true);
+            }
             return;
+        }
         checkPermission(event.getPlayer(), event.getBlock(), event, "BLOCK_IGNITE");
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onBlockBurn(org.bukkit.event.block.BlockBurnEvent event) {
+        Block from = event.getIgnitingBlock();
+        if (from != null && isCrossBorderBlocked(from, event.getBlock(), false)) {
+            event.setCancelled(true);
+        }
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)

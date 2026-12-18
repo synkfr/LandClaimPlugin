@@ -56,6 +56,7 @@ public class ClaimManager {
     
     void removeAllChunksForProfile(UUID ownerId) {
         chunkToProfileMap.values().removeIf(p -> p.getProfileId().equals(ownerId));
+        profileByIdMap.remove(ownerId);
     }
 
     public ClaimManager(LandClaimPlugin plugin, ConfigManager configManager) {
@@ -63,8 +64,9 @@ public class ClaimManager {
         this.configManager = configManager;
     }
 
+    /** Blocks until every claim is in memory; throws if the database load fails so the plugin disables instead of running unprotected. */
     public void initialize() {
-        loadProfiles();
+        loadProfiles().join();
     }
 
     // ========== Profile-based methods ==========
@@ -72,40 +74,28 @@ public class ClaimManager {
     /**
      * Load all profiles from the database into the cache and rebuild spatial index.
      */
-    public void loadProfiles() {
+    public java.util.concurrent.CompletableFuture<Void> loadProfiles() {
         plugin.getLogger().info("Loading claim profiles from database...");
-        plugin.getDatabaseManager().getProfileDao().getAllProfiles()
+        return plugin.getDatabaseManager().getProfileDao().getAllProfiles()
             .thenAccept(profiles -> {
-                // Clear existing spatial index
                 chunkToProfileMap.clear();
                 profileByIdMap.clear();
-                
                 for (ClaimProfile profile : profiles) {
-                    // Populate warps from WarpManager
-                    Map<String, Warp> profileWarps = plugin.getWarpManager().getWarps(profile.getProfileId());
-                    if (!profileWarps.isEmpty()) {
-                        for (Warp warp : profileWarps.values()) {
-                            profile.addWarp(warp);
-                        }
-                    }
-                    // Add to cache
-                    plugin.getCacheManager().getProfileCache().put(profile.getProfileId(), profile);
-                    if (profile.getProfileId() != null) {
-                        profileByIdMap.put(profile.getProfileId(), profile);
-                    }
-                    // Update spatial index for all chunks
-                    for (ChunkPosition chunk : profile.getOwnedChunks()) {
-                        chunkToProfileMap.put(chunk, profile);
-                    }
+                    indexLoadedProfile(profile);
                 }
-                plugin.getLogger().info("Loaded " + profiles.size() + " claim profiles. Spatial index contains " + 
+                plugin.getLogger().info("Loaded " + profiles.size() + " claim profiles. Spatial index contains " +
                         chunkToProfileMap.size() + " chunks.");
-            })
-            .exceptionally(throwable -> {
-                plugin.getLogger().severe("Failed to load claim profiles: " + throwable.getMessage());
-                throwable.printStackTrace();
-                return null;
             });
+    }
+
+    /** Puts a profile freshly read from the database into the cache and spatial index, with its warps. */
+    public void indexLoadedProfile(ClaimProfile profile) {
+        Map<String, Warp> profileWarps = plugin.getWarpManager().getWarps(profile.getProfileId());
+        for (Warp warp : profileWarps.values()) {
+            profile.addWarp(warp);
+        }
+        plugin.getCacheManager().getProfileCache().put(profile.getProfileId(), profile);
+        rebuildProfileIndex(profile);
     }
 
     /**
@@ -883,35 +873,31 @@ public class ClaimManager {
         if (source == null) return false;
         if (newOwnerId.equals(source.getOwnerId())) return true; // no-op
 
+        // Always move the chunks into the buyer's own profile (made if missing). Re-pointing the
+        // source profile would keep the seller's UUID as its ID, and the seller's next claim
+        // would reuse that ID and overwrite the buyer's rows.
         ClaimProfile buyerProfile = getProfile(newOwnerId);
+        if (buyerProfile == null) {
+            buyerProfile = new ClaimProfile(newOwnerId, source.getName());
+        }
 
         UUID originalOwnerId = source.getOwnerId();
+        UUID sourceId = source.getProfileId();
 
-        if (buyerProfile != null) {
-            for (ChunkPosition c : new java.util.ArrayList<>(source.getOwnedChunks())) {
-                source.removeChunk(c);
-                buyerProfile.addChunk(c);
-                chunkToProfileMap.put(c, buyerProfile);
-            }
-            UUID sourceOwner = source.getOwnerId();
-            plugin.getCacheManager().getProfileCache().invalidate(sourceOwner);
-            profileByIdMap.remove(source.getProfileId());
-            plugin.getCacheManager().getProfileCache().put(buyerProfile.getOwnerId(), buyerProfile);
-            profileByIdMap.put(buyerProfile.getProfileId(), buyerProfile);
-            plugin.getDatabaseManager().getProfileDao().saveProfile(buyerProfile);
-            plugin.getDatabaseManager().getProfileDao().deleteProfile(sourceOwner);
-            publishInvalidate(sourceOwner);
-            publishInvalidate(buyerProfile.getOwnerId());
-        } else {
-            UUID oldOwnerId = source.getOwnerId();
-            plugin.getCacheManager().getProfileCache().invalidate(oldOwnerId);
-            source.setOwnerId(newOwnerId);
-            plugin.getCacheManager().getProfileCache().put(newOwnerId, source);
-            profileByIdMap.put(source.getProfileId(), source);
-            plugin.getDatabaseManager().getProfileDao().saveProfile(source);
-            publishInvalidate(oldOwnerId);
-            publishInvalidate(newOwnerId);
+        for (ChunkPosition c : new java.util.ArrayList<>(source.getOwnedChunks())) {
+            source.removeChunk(c);
+            buyerProfile.addChunk(c);
+            chunkToProfileMap.put(c, buyerProfile);
         }
+        plugin.getCacheManager().getProfileCache().invalidate(sourceId);
+        profileByIdMap.remove(sourceId);
+        plugin.getCacheManager().getProfileCache().put(buyerProfile.getProfileId(), buyerProfile);
+        profileByIdMap.put(buyerProfile.getProfileId(), buyerProfile);
+        plugin.getDatabaseManager().getProfileDao().saveProfile(buyerProfile);
+        // Delete by profile ID, not owner ID: a sold secondary profile must not take the seller's main one with it.
+        plugin.getDatabaseManager().getProfileDao().deleteProfile(sourceId);
+        publishInvalidate(sourceId);
+        publishInvalidate(buyerProfile.getProfileId());
 
         Bukkit.getPluginManager().callEvent(
                 new org.ayosynk.landClaimPlugin.api.event.ClaimTransferEvent(source, originalOwnerId, newOwnerId));
@@ -919,7 +905,7 @@ public class ClaimManager {
         plugin.getVisualizationManager().invalidateCache(newOwnerId);
         plugin.getHookManager().refreshMapHooks();
         if (plugin.getLocatorBarManager() != null) {
-            plugin.getLocatorBarManager().refreshClaim(buyerProfile != null ? buyerProfile : source);
+            plugin.getLocatorBarManager().refreshClaim(buyerProfile);
         }
         return true;
     }
@@ -1020,18 +1006,14 @@ public class ClaimManager {
             }
         }
 
-        org.ayosynk.landClaimPlugin.models.ClaimPlayer cp = plugin.getCacheManager().getPlayerCache()
-                .getIfPresent(playerId);
+        // Cache the database read so an offline owner costs one blocking query, not one per claim.
+        org.ayosynk.landClaimPlugin.models.ClaimPlayer cp = null;
+        try {
+            cp = plugin.getCacheManager().getPlayerCache()
+                    .get(playerId, id -> plugin.getDatabaseManager().getPlayerDao().getPlayer(id).join());
+        } catch (Exception ignored) {}
         if (cp != null) {
             limit += cp.getBonusClaimBlocks();
-        } else {
-            org.ayosynk.landClaimPlugin.models.ClaimPlayer dbCp = null;
-            try {
-                dbCp = plugin.getDatabaseManager().getPlayerDao().getPlayer(playerId).join();
-            } catch (Exception ignored) {}
-            if (dbCp != null) {
-                limit += dbCp.getBonusClaimBlocks();
-            }
         }
         return limit;
     }

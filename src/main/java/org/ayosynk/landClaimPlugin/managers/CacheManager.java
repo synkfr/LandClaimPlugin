@@ -17,7 +17,7 @@ import java.util.UUID;
  *
  * <table>
  *   <tr><th>Cache</th><th>Key</th><th>Value</th><th>Expiry</th><th>Max Size</th></tr>
- *   <tr><td>profileCache</td><td>UUID (owner/profile)</td><td>ClaimProfile</td><td>None</td><td>10,000</td></tr>
+ *   <tr><td>profileCache</td><td>UUID (owner/profile)</td><td>ClaimProfile</td><td>None</td><td>none (holds every claim)</td></tr>
  *   <tr><td>playerCache</td><td>UUID (player)</td><td>ClaimPlayer</td><td>None</td><td>5,000</td></tr>
  * </table>
  */
@@ -32,8 +32,8 @@ public class CacheManager {
                 .recordStats()
                 .build();
 
+        // No size cap: this map is the only in-memory copy of every claim, so eviction would unprotect land.
         this.profileCache = Caffeine.newBuilder()
-                .maximumSize(10000)
                 .recordStats()
                 .build();
     }

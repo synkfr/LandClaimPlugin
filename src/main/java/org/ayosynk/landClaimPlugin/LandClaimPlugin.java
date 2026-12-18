@@ -85,10 +85,10 @@ public class LandClaimPlugin extends JavaPlugin implements LandClaimAPI {
             warpManager = new WarpManager(this, configManager);
 
             // Load persistent warp data before resolving claims
-            warpManager.loadFromDatabase().thenRun(() -> {
-                claimManager.initialize();
-                getLogger().info("Warp and Claim systems initialized.");
-            });
+            // Block until claims are loaded: players must never join an unprotected world.
+            warpManager.loadFromDatabase().join();
+            claimManager.initialize();
+            getLogger().info("Warp and Claim systems initialized.");
 
             // 7. Initialize minimap, locator bar, and commands
             minimapManager = new MinimapManager(this);

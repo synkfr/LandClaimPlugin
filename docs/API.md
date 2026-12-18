@@ -58,7 +58,7 @@ Caffeine-backed in-memory caches.
 
 | Cache | Key | Value | Expiry |
 |-------|-----|-------|--------|
-| `profileCache` | UUID (owner) | `ClaimProfile` | None (max 10,000) |
+| `profileCache` | UUID (owner) | `ClaimProfile` | None (unbounded: it is the only in-memory copy of loaded claims) |
 | `claimCache` | UUID (claim id) | `Claim` | 30 min access (max 10,000) |
 | `playerCache` | UUID (player) | `ClaimPlayer` | None (max 5,000) |
 

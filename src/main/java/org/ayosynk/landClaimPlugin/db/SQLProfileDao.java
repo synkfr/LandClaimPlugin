@@ -379,10 +379,9 @@ public class SQLProfileDao implements ProfileDao {
                     return hydrateProfile(conn, p, rs);
                 }
             } catch (SQLException e) {
-                plugin.getLogger().severe("Failed to load profile for " + ownerId);
-                e.printStackTrace();
+                // Callers read null as "no such claim" and would drop or recreate it; fail instead.
+                throw new RuntimeException("Failed to load profile " + ownerId, e);
             }
-            return null;
         });
     }
 
@@ -398,8 +397,8 @@ public class SQLProfileDao implements ProfileDao {
                     profiles.add(hydrateProfile(conn, p, rs));
                 }
             } catch (SQLException e) {
-                plugin.getLogger().severe("Failed to load all profiles.");
-                e.printStackTrace();
+                // A partial list would leave claims unprotected and let new claims overwrite them.
+                throw new RuntimeException("Failed to load all profiles", e);
             }
             return profiles;
         });
@@ -542,7 +541,7 @@ public class SQLProfileDao implements ProfileDao {
                 while (rs.next()) {
                     UUID playerId = UUID.fromString(rs.getString("player_id"));
                     String flagsStr = rs.getString("flags");
-                    Set<String> flags = new HashSet<>();
+                    Set<String> flags = java.util.concurrent.ConcurrentHashMap.newKeySet();
                     if (flagsStr != null && !flagsStr.isEmpty()) {
                         for (String flag : flagsStr.split(",")) {
                             flags.add(flag.trim().toUpperCase());
@@ -595,7 +594,7 @@ public class SQLProfileDao implements ProfileDao {
                 while (rs.next()) {
                     UUID allyId = UUID.fromString(rs.getString("ally_id"));
                     String flagsStr = rs.getString("flags");
-                    Set<String> flags = new HashSet<>();
+                    Set<String> flags = java.util.concurrent.ConcurrentHashMap.newKeySet();
                     if (flagsStr != null && !flagsStr.isEmpty()) {
                         for (String flag : flagsStr.split(",")) {
                             flags.add(flag.trim().toUpperCase());

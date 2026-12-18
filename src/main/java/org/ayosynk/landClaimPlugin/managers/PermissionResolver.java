@@ -25,7 +25,8 @@ public class PermissionResolver {
             return false;
 
         LandClaimPlugin plugin = LandClaimPlugin.getInstance();
-        if (plugin != null && plugin.getConfigManager() != null && plugin.getConfigManager().isRaidFlagOpen(flag)) {
+        if (plugin != null && plugin.getConfigManager() != null && plugin.getConfigManager().isRaidFlagOpen(flag)
+                && !profile.isAdminClaim()) { // raids never open spawn or other admin claims
             return true;
         }
 

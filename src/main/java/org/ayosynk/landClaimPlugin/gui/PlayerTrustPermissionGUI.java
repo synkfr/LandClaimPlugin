@@ -34,7 +34,7 @@ public class PlayerTrustPermissionGUI {
                         // Ensure the trusted player has a flag set
                         Set<String> playerFlags = profile.getTrustedFlags(targetPlayerId);
                         if (playerFlags == null) {
-                                playerFlags = new HashSet<>();
+                                playerFlags = java.util.concurrent.ConcurrentHashMap.newKeySet();
                                 profile.setTrustedFlags(targetPlayerId, playerFlags);
                         }
                         final Set<String> flags = playerFlags;

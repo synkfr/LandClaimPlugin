@@ -51,15 +51,13 @@ public class ExplosionProtectionListener implements Listener {
         if (blockList.isEmpty()) {
             return;
         }
-        if (plugin != null && plugin.getConfigManager() != null && plugin.getConfigManager().isRaidAllowExplosions()) {
-            return;
-        }
+        boolean raid = raidExplosions();
         if (shooter != null && shooter.hasPermission("landclaim.admin")) {
             return;
         }
         blockList.removeIf(block -> {
             ClaimProfile profile = claimManager.getProfileAt(new ChunkPosition(block.getLocation()));
-            if (profile == null) {
+            if (profile == null || (raid && !profile.isAdminClaim())) {
                 return false;
             }
             if (shooter == null) {
@@ -83,9 +81,7 @@ public class ExplosionProtectionListener implements Listener {
         if (explosionLoc.getWorld() == null || blockList.isEmpty()) {
             return;
         }
-        if (plugin != null && plugin.getConfigManager() != null && plugin.getConfigManager().isRaidAllowExplosions()) {
-            return;
-        }
+        boolean raid = raidExplosions();
         ChunkPosition explosionChunk = new ChunkPosition(explosionLoc);
         String worldName = explosionLoc.getWorld().getName();
 
@@ -108,7 +104,12 @@ public class ExplosionProtectionListener implements Listener {
 
         blockList.removeIf(b -> {
             ClaimProfile profile = claimManager.getProfileAt(new ChunkPosition(b));
-            return profile != null && !(allowTnt && profile.isTntEnabled());
+            return profile != null && !(raid && !profile.isAdminClaim()) && !(allowTnt && profile.isTntEnabled());
         });
+    }
+
+    /** Raid mode opens player claims to explosions; admin claims (spawn) stay protected. */
+    private boolean raidExplosions() {
+        return plugin != null && plugin.getConfigManager() != null && plugin.getConfigManager().isRaidAllowExplosions();
     }
 }

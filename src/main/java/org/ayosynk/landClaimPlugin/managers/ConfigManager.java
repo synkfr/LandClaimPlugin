@@ -291,7 +291,8 @@ public class ConfigManager {
         this.raidEnabled = enabled;
         if (pluginConfig.raid != null) {
             pluginConfig.raid.enabled = enabled;
-            java.util.concurrent.CompletableFuture.runAsync(() -> pluginConfig.save());
+            // Saved on the caller's thread: a rare admin command, and two background saves could interleave writes to config.yml.
+            pluginConfig.save();
         }
     }
 

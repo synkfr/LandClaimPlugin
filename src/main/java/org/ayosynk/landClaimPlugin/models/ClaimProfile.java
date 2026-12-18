@@ -1,5 +1,7 @@
 package org.ayosynk.landClaimPlugin.models;
 
+import java.util.concurrent.ConcurrentHashMap;
+
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -20,14 +22,15 @@ public class ClaimProfile {
     private String name;
     private String ownerAlias;
 
-    private final Set<ChunkPosition> ownedChunks = new HashSet<>();
-    private final Set<String> visitorFlags = new HashSet<>();
-    private final Map<UUID, Set<String>> trustedPlayerFlags = new HashMap<>();
-    private final Map<String, Role> roles = new HashMap<>();
-    private final Map<UUID, String> memberRoles = new HashMap<>();
-    private final Map<UUID, Set<String>> allyFlags = new HashMap<>();
-    private final Set<UUID> bannedPlayers = new HashSet<>();
-    private final Map<String, Warp> warps = new HashMap<>();
+    // Concurrent collections: saves read these on a worker thread while game (or Folia region) threads change them.
+    private final Set<ChunkPosition> ownedChunks = ConcurrentHashMap.newKeySet();
+    private final Set<String> visitorFlags = ConcurrentHashMap.newKeySet();
+    private final Map<UUID, Set<String>> trustedPlayerFlags = new ConcurrentHashMap<>();
+    private final Map<String, Role> roles = new ConcurrentHashMap<>();
+    private final Map<UUID, String> memberRoles = new ConcurrentHashMap<>();
+    private final Map<UUID, Set<String>> allyFlags = new ConcurrentHashMap<>();
+    private final Set<UUID> bannedPlayers = ConcurrentHashMap.newKeySet();
+    private final Map<String, Warp> warps = new ConcurrentHashMap<>();
     private String claimColor; // Hex color string, e.g. "#00FF00", nullable (falls back to default)
     private String visualizationMode = "DISPLAY_ENTITY"; // "DISPLAY_ENTITY" or "PARTICLE"
 
@@ -177,6 +180,10 @@ public class ClaimProfile {
         this.ownerAlias = ownerAlias;
     }
 
+    public boolean isAdminClaim() {
+        return ADMIN_PROFILE_ID.equals(realOwnerId);
+    }
+
     public String getDisplayOwnerName() {
         if (realOwnerId.equals(ADMIN_PROFILE_ID)) {
             return "Admin";
@@ -294,7 +301,7 @@ public class ClaimProfile {
     }
 
     public void addTrustedPlayer(UUID playerId) {
-        trustedPlayerFlags.putIfAbsent(playerId, new HashSet<>());
+        trustedPlayerFlags.putIfAbsent(playerId, ConcurrentHashMap.newKeySet());
     }
 
     public void removeTrustedPlayer(UUID playerId) {
@@ -364,7 +371,7 @@ public class ClaimProfile {
     }
 
     public void addAlly(UUID allyOwnerId) {
-        allyFlags.putIfAbsent(allyOwnerId, new HashSet<>());
+        allyFlags.putIfAbsent(allyOwnerId, ConcurrentHashMap.newKeySet());
     }
 
     public void removeAlly(UUID allyOwnerId) {

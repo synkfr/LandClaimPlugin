@@ -51,7 +51,7 @@ public class AllyPremissionsGUI {
                                                         Set<String> allyFlags = profile
                                                                         .getAllyFlags(targetAllyProfile.getProfileId());
                                                         if (allyFlags == null) {
-                                                                allyFlags = new HashSet<>();
+                                                                allyFlags = java.util.concurrent.ConcurrentHashMap.newKeySet();
                                                                 profile.setAllyFlags(targetAllyProfile.getProfileId(),
                                                                                 allyFlags);
                                                         }

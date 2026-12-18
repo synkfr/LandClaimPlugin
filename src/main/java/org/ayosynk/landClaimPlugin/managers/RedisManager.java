@@ -16,6 +16,8 @@ public class RedisManager {
     private JedisPool jedisPool;
     private JedisPubSub pubSub;
     private static final int MAX_RECONNECT_ATTEMPTS = 5;
+    // Tags our own messages: Redis echoes every publish back to the publisher's subscriber.
+    private final String serverId = UUID.randomUUID().toString();
     private int reconnectAttempts = 0;
 
     public RedisManager(LandClaimPlugin plugin) {
@@ -86,12 +88,12 @@ public class RedisManager {
     }
 
     private void handleMessage(String message) {
-        String[] parts = message.split(":", 2);
-        if (parts.length != 2)
+        String[] parts = message.split(":", 3);
+        if (parts.length != 3 || parts[0].equals(serverId))
             return;
 
-        String action = parts[0];
-        String targetIdStr = parts[1];
+        String action = parts[1];
+        String targetIdStr = parts[2];
 
         try {
             UUID targetId = UUID.fromString(targetIdStr);
@@ -102,13 +104,17 @@ public class RedisManager {
                     cache.getPlayerCache().invalidate(targetId);
                     break;
                 case "INVALIDATE_PROFILE":
-                    // Clean up spatial index before invalidating cache
-                    org.ayosynk.landClaimPlugin.managers.ClaimManager claimManager = plugin.getClaimManager();
-                    if (claimManager != null) {
-                        // Remove all chunks for this profile from spatial index
+                    ClaimManager claimManager = plugin.getClaimManager();
+                    if (claimManager == null) break;
+                    // Reload, never just drop: the cache is the only copy the protection checks read.
+                    plugin.getDatabaseManager().getProfileDao().getProfile(targetId).thenAccept(fresh -> {
                         claimManager.removeAllChunksForProfile(targetId);
-                    }
-                    cache.getProfileCache().invalidate(targetId);
+                        cache.getProfileCache().invalidate(targetId);
+                        if (fresh != null) claimManager.indexLoadedProfile(fresh);
+                    }).exceptionally(t -> {
+                        plugin.getLogger().warning("Redis reload of profile " + targetId + " failed; keeping the local copy: " + t.getMessage());
+                        return null;
+                    });
                     break;
             }
         } catch (IllegalArgumentException e) {
@@ -123,7 +129,7 @@ public class RedisManager {
         CompletableFuture.runAsync(() -> {
             try (Jedis jedis = jedisPool.getResource()) {
                 String channel = plugin.getConfigManager().getPluginConfig().redis.channel;
-                jedis.publish(channel, action + ":" + targetId.toString());
+                jedis.publish(channel, serverId + ":" + action + ":" + targetId);
             } catch (Exception e) {
                 plugin.getLogger().warning("Failed to publish Redis update: " + e.getMessage());
             }

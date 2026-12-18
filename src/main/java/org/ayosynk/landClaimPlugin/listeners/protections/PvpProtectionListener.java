@@ -32,11 +32,15 @@ public class PvpProtectionListener implements Listener {
     private boolean isPvpAllowed(Location location) {
         // Force-enabled via config: PvP is always allowed regardless of per-claim
         // pvpEnabled. The /claim pvp command also refuses to toggle when this is set.
-        if (configManager.getPluginConfig().pvp.forceEnabled || configManager.isRaidForcePvp()) {
+        if (configManager.getPluginConfig().pvp.forceEnabled) {
             return true;
         }
         ChunkPosition pos = new ChunkPosition(location);
         org.ayosynk.landClaimPlugin.models.ClaimProfile profile = claimManager.getProfileAt(pos);
+        // Raid PvP covers player claims only; admin claims (spawn) keep their own setting.
+        if (configManager.isRaidForcePvp() && (profile == null || !profile.isAdminClaim())) {
+            return true;
+        }
         if (profile != null) {
             // Check if PvP is enabled and timer hasn't expired
             if (profile.isPvpEnabled()) {

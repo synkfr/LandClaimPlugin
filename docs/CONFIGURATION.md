@@ -152,10 +152,10 @@ The `squaremap` and `Pl3xMap` hooks both wait for the corresponding plugin's `Pl
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| `raid.enabled` | Boolean | `false` | Global raid event state (toggled in-game or via console with `/claim admin raid [on\|off\|status]`; suspends claim bans and opens `openFlags` across all claims) |
-| `raid.openFlags` | List | `[USE_CONTAINERS, USE_DOORS, USE_TRAPDOORS, USE_FENCE_GATES, USE_REDSTONE]` | Permission flags automatically opened across every claim while raid mode is enabled |
-| `raid.forcePvp` | Boolean | `false` | Allow PvP inside all claims while raid mode is enabled |
-| `raid.allowExplosions` | Boolean | `false` | Allow TNT and explosions to damage claims while raid mode is enabled |
+| `raid.enabled` | Boolean | `false` | Global raid event state (toggled in-game or via console with `/claim admin raid [on\|off\|status]`; suspends claim bans and opens `openFlags` across all player claims; admin claims stay protected) |
+| `raid.openFlags` | List | `[USE_CONTAINERS, USE_DOORS, USE_TRAPDOORS, USE_FENCE_GATES, USE_REDSTONE]` | Permission flags automatically opened across every player claim while raid mode is enabled |
+| `raid.forcePvp` | Boolean | `false` | Allow PvP inside all player claims while raid mode is enabled |
+| `raid.allowExplosions` | Boolean | `false` | Allow TNT and explosions to damage player claims while raid mode is enabled |
 
 ### Wilderness Protection
 
