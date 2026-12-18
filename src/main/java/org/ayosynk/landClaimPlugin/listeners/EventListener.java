@@ -71,9 +71,10 @@ public class EventListener implements Listener {
         boolean chunkChanged = lastPos == null || !currentPos.equals(lastPos);
         boolean statusChanged = lastStatus == null || !currentStatus.equals(lastStatus);
         boolean isClaimedChanged = lastClaimStatusMap.get(playerId) == null || isClaimed != lastClaimStatusMap.get(playerId);
+        boolean changed = chunkChanged || statusChanged || isClaimedChanged;
 
         // If chunk, claim status, or relationship status changed, compute the new actionbar string and handle titles
-        if (chunkChanged || statusChanged || isClaimedChanged) {
+        if (changed) {
             ClaimProfile oldProfile = lastPos != null ? claimManager.getProfileAt(lastPos) : null;
 
             // Handle entry/leave titles if transitioning between different claims or wilderness
@@ -199,13 +200,13 @@ public class EventListener implements Listener {
             }
 
             lastActionBarMap.put(playerId, message);
-        }
-
-        // Always send the cached message to ensure persistence across all claims and
-        // wilderness
-        String cachedMessage = lastActionBarMap.get(playerId);
-        if (cachedMessage != null) {
-            sendActionBar(player, cachedMessage);
+            sendActionBar(player, message);
+        } else if (configManager.isActionBarPersistent()) {
+            // Re-send cached message each interval only when persistent mode is enabled.
+            String cachedMessage = lastActionBarMap.get(playerId);
+            if (cachedMessage != null) {
+                sendActionBar(player, cachedMessage);
+            }
         }
     }
 

@@ -244,6 +244,7 @@ public class ConfigManager {
     public boolean useSeparatePremission() { return pluginConfig.permissions.useSeparatePermission; }
     public String getDefaultVisualizationMode() { return "OFF"; }
     public boolean isActionBarEnabled() { return pluginConfig.display.actionbarEnabled; }
+    public boolean isActionBarPersistent() { return pluginConfig.display.actionbarPersistent; }
     public int getActionBarUpdateInterval() { return pluginConfig.display.actionbarUpdateInterval; }
     public boolean isClaimChatNotificationsEnabled() { return pluginConfig.display.claimChatNotifications; }
 

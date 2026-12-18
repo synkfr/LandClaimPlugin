@@ -236,6 +236,9 @@ public class PluginConfig extends OkaeriConfig {
         @Comment("Show territory status in the player action bar.")
         public boolean actionbarEnabled = true;
 
+        @Comment("Keep re-sending the action bar every interval so it stays permanently on screen (false = show only on territory/chunk/status change and let it fade out).")
+        public boolean actionbarPersistent = true;
+
         @Comment("Update interval in server ticks (20 ticks = 1 second).")
         public int actionbarUpdateInterval = 20;
 

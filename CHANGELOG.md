@@ -23,8 +23,8 @@ All notable changes to LandClaimPlugin are documented in this file.
   - Added `PlayerLookup` plus `last_known_name` and `last_seen_at` columns in `lc_players`, eliminating synchronous `Bukkit.getOfflinePlayers()` disk scans across tab-completion, GUIs, warps, web map hooks, and inactivity decay checks.
 - **Per-claim TNT & Mob Spawning Toggles:**
   - Added `tnt_enabled` (`false`) and `mob_spawning_enabled` (`true`) per-claim toggles in `/claim menu settings` (natural, spawner, trial spawner, patrol, raid, portal, trap, and reinforcement spawns).
-- **Automatic `.bk` Upgrade Backups & Configurable Title Timings:**
-  - Upgrading from `3.4.0` automatically creates `config.yml.bk`, `locales/<message>.yml.bk`, and `menus/<menu>.yml.bk` before migrating flat keys into grouped YAML sections (`configVersion: "4.0.0"`), and exposes configurable `display.titleFadeInMs`, `titleStayMs`, and `titleFadeOutMs`.
+- **Automatic `.bk` Upgrade Backups & Display Options:**
+  - Upgrading from `3.4.0` automatically creates `config.yml.bk`, `locales/<message>.yml.bk`, and `menus/<menu>.yml.bk` before migrating flat keys into grouped YAML sections (`configVersion: "4.0.0"`), and exposes `display.actionbarPersistent` (`true` by default; `false` fades the action bar out cleanly between territory/chunk transitions) plus configurable `display.titleFadeInMs`, `titleStayMs`, and `titleFadeOutMs`.
 
 ### Changed
 - **Direct Paper / Folia Region Schedulers:** Rewrote `FoliaScheduler` without reflection around `GlobalRegionScheduler`, `RegionScheduler`, `EntityScheduler`, and `AsyncScheduler`, and replaced blocking `Thread.sleep` reconnect loops in `RedisManager` with async scheduled retries.

@@ -102,6 +102,7 @@ Supported map keys under `maps.` are `dynmap`, `bluemap`, `squaremap`, and `pl3x
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | `display.actionbarEnabled` | Boolean | `true` | Show territory status in the player action bar |
+| `display.actionbarPersistent` | Boolean | `true` | Keep re-sending the action bar every interval (`false` = show once on territory/chunk/status change and let it fade out) |
 | `display.actionbarUpdateInterval` | Integer | `20` | Ticks between action bar updates (`20` ticks = 1 second) |
 | `display.claimChatNotifications` | Boolean | `false` | Send claim enter and leave messages in chat by default (toggled per player with `/claim notify`) |
 | `display.titleFadeInMs` | Integer | `500` | Enter/exit title fade-in duration in milliseconds |
