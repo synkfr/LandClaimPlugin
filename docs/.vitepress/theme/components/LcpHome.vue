@@ -1,8 +1,8 @@
 <script setup>
 import { ref } from 'vue'
 import { withBase } from 'vitepress'
+import ClaimField from './ClaimField.vue'
 
-const heroTab = ref('grid')
 const featureTab = ref('vis')
 const copied = ref(false)
 
@@ -45,6 +45,14 @@ const switchTabs = [
   }
 ]
 
+const trace = [
+  { who: 'Owner / admin', verdict: 'Bypass', allow: true },
+  { who: 'CoOwner (priority 10)', verdict: '38 V2 flags', allow: true },
+  { who: 'Trusted player', verdict: 'Explicit allow', allow: true },
+  { who: 'Banned player', verdict: 'Denied at border', allow: false },
+  { who: 'Visitor', verdict: 'Claim or locked default', allow: false }
+]
+
 const commandRows = [
   { cmd: '/claim', scope: 'Claim chunk', note: 'Claims your current 16x16 chunk or active profile' },
   { cmd: '/claim menu settings', scope: 'Paper Dialog', note: 'Configure PvP, titles, TNT explosions, mob spawning, and Locator Bar privacy', highlight: true },
@@ -64,16 +72,48 @@ const apiLines = [
   '}'
 ]
 
+const footerCols = [
+  {
+    title: 'User guide',
+    links: [
+      { text: 'Installation', link: '/guide/installation' },
+      { text: 'Commands and permissions', link: '/guide/commands' },
+      { text: 'Placeholders', link: '/guide/placeholders' },
+      { text: 'Economy addon', link: '/guide/economy' },
+      { text: 'Integrations', link: '/guide/integrations' },
+      { text: 'Configuration', link: '/CONFIGURATION' },
+      { text: 'FAQ', link: '/FAQ' }
+    ]
+  },
+  {
+    title: 'Developer',
+    links: [
+      { text: 'Public API', link: '/guide/api' },
+      { text: 'Internal API', link: '/API' },
+      { text: 'Architecture', link: '/ARCHITECTURE' },
+      { text: 'Database schema', link: '/DATABASE' },
+      { text: 'Developer guide', link: '/DEVELOPMENT' }
+    ]
+  },
+  {
+    title: 'Community',
+    links: [
+      { text: 'GitHub', href: 'https://github.com/synkfr/LandClaimPlugin' },
+      { text: 'Discord', href: 'https://discord.gg/UAgsmk6KEr' }
+    ]
+  }
+]
+
 function onTabKey(e, ids, setter) {
   const idx = ids.indexOf(e.currentTarget.dataset.tab)
   if (idx === -1) return
-  if (e.key === 'ArrowRight') {
-    e.preventDefault()
-    setter(ids[(idx + 1) % ids.length])
-  } else if (e.key === 'ArrowLeft') {
-    e.preventDefault()
-    setter(ids[(idx - 1 + ids.length) % ids.length])
-  }
+  let next = null
+  if (e.key === 'ArrowRight') next = ids[(idx + 1) % ids.length]
+  else if (e.key === 'ArrowLeft') next = ids[(idx - 1 + ids.length) % ids.length]
+  if (!next) return
+  e.preventDefault()
+  setter(next)
+  document.getElementById('feat-tab-' + next)?.focus()
 }
 
 async function copyQuickCommand() {
@@ -89,149 +129,104 @@ async function copyQuickCommand() {
 
 <template>
   <div class="lcp-page">
-    <section class="lcp-hero">
-      <div class="lcp-container lcp-hero__grid">
+    <section class="lcp-hero" aria-labelledby="lcp-hero-title">
+      <ClaimField />
+      <div class="lcp-container lcp-hero__inner">
         <div class="lcp-hero__copy">
-          <h1 class="lcp-hero__title">Claim protection built for Paper & Folia 1.21.6+</h1>
-          <p class="lcp-hero__lead">
-            Protect builds, custom roles, warps, TNT rules, Locator Bar privacy, and modern mobs with native Paper Dialogs.
-          </p>
+          <h1 id="lcp-hero-title" class="lcp-hero__title">Chunk claims for Paper &amp; Folia 1.21.6+</h1>
+          <p class="lcp-hero__lead">Roles, warps, TNT rules and Locator Bar privacy in Paper Dialogs.</p>
           <div class="lcp-actions">
             <a class="key key--primary" :href="withBase('/guide/installation')">Install plugin</a>
             <a class="key" :href="withBase('/guide/commands')">Commands</a>
           </div>
           <div class="lcp-cmd lcp-cut">
             <code>/claim menu settings</code>
-            <button
-              type="button"
-              class="lcp-copy-btn"
-              @click="copyQuickCommand"
-            >
+            <button type="button" class="lcp-copy-btn" @click="copyQuickCommand">
               <span v-if="!copied">Copy</span>
               <span v-else>Copied</span>
             </button>
             <span class="visually-hidden" aria-live="polite">{{ copied ? 'Command copied to clipboard' : '' }}</span>
           </div>
         </div>
-
-        <aside class="lcp-cut lcp-graphite" aria-label="Claim boundary inspector">
-          <div class="lcp-panel__head">
-            <div class="lcp-panel__tabs" role="tablist" aria-label="Inspector views">
-              <button
-                type="button"
-                role="tab"
-                data-tab="grid"
-                id="hero-tab-grid"
-                class="lcp-tab"
-                :aria-selected="heroTab === 'grid'"
-                aria-controls="hero-panel-grid"
-                :tabindex="heroTab === 'grid' ? 0 : -1"
-                @click="heroTab = 'grid'"
-                @keydown="onTabKey($event, ['grid', 'trace'], (v) => heroTab = v)"
-              >Chunk grid</button>
-              <button
-                type="button"
-                role="tab"
-                data-tab="trace"
-                id="hero-tab-trace"
-                class="lcp-tab"
-                :aria-selected="heroTab === 'trace'"
-                aria-controls="hero-panel-trace"
-                :tabindex="heroTab === 'trace' ? 0 : -1"
-                @click="heroTab = 'trace'"
-                @keydown="onTabKey($event, ['grid', 'trace'], (v) => heroTab = v)"
-              >Permission trace</button>
-            </div>
-            <span class="lcp-panel__meta">Paper 26.2+ / Java 25</span>
-          </div>
-
-          <div
-            v-show="heroTab === 'grid'"
-            role="tabpanel"
-            id="hero-panel-grid"
-            aria-labelledby="hero-tab-grid"
-            class="lcp-panel__body"
-          >
-<pre class="lcp-ascii" aria-label="ASCII diagram showing claimed chunks in cobalt beside wilderness cells"><span class="lcp-ascii__muted">..  ..  ..  ..  ..  ..  ..  ..</span>
-<span class="lcp-ascii__muted">..  </span><span class="lcp-ascii__accent">[##][##]</span><span class="lcp-ascii__muted">  ..  </span>++  ++  <span class="lcp-ascii__muted">..</span>
-<span class="lcp-ascii__muted">..  </span><span class="lcp-ascii__accent">[##][P ][##]</span> ++  ++  <span class="lcp-ascii__muted">..</span>
-<span class="lcp-ascii__muted">..  </span><span class="lcp-ascii__accent">[##][##][##]</span><span class="lcp-ascii__muted">  ..  ..  ..</span></pre>
-            <div class="lcp-legend">
-              <span><span class="lcp-ascii__accent">[##]</span> Active claim   tnt: false</span>
-              <span>++   Allied chunk   mobs: <span class="lcp-ascii__accent">true</span></span>
-              <span>P    64m display    loaded only</span>
-            </div>
-          </div>
-
-          <div
-            v-show="heroTab === 'trace'"
-            role="tabpanel"
-            id="hero-panel-trace"
-            aria-labelledby="hero-tab-trace"
-            class="lcp-panel__body"
-          >
-            <ul class="lcp-trace">
-              <li><span>Owner / admin</span><span class="lcp-trace__allow">Bypass</span></li>
-              <li><span>CoOwner (priority 10)</span><span class="lcp-trace__allow">38 V2 flags</span></li>
-              <li><span>Trusted player</span><span class="lcp-trace__allow">Explicit allow</span></li>
-              <li><span>Banned player</span><span>Denied at border</span></li>
-              <li><span>Visitor</span><span>Claim or locked default</span></li>
-            </ul>
-          </div>
-        </aside>
+        <dl class="lcp-legend lcp-cut" aria-label="Map legend">
+          <div><dt class="lcp-legend__glyph lcp-legend__glyph--own">[##]</dt><dd>Active claim</dd></div>
+          <div><dt class="lcp-legend__glyph lcp-legend__glyph--ally">++</dt><dd>Allied chunk</dd></div>
+          <div><dt class="lcp-legend__glyph">==</dt><dd>Admin claim</dd></div>
+        </dl>
       </div>
     </section>
 
-    <section class="lcp-band lcp-band--tinted">
+    <section class="lcp-band" aria-labelledby="lcp-tuned">
       <div class="lcp-container">
         <div class="lcp-section-head">
-          <h2 class="lcp-section-title">Everything tuned per claim</h2>
+          <h2 id="lcp-tuned" class="lcp-section-title">Everything tuned per claim</h2>
           <p class="lcp-section-sub">Inspect boundary limits, protection toggles, and priority checks directly.</p>
         </div>
 
-        <div class="lcp-showcase">
-          <div class="lcp-switch-list" role="tablist" aria-label="System highlights">
-            <button
-              v-for="item in switchTabs"
-              :key="item.id"
-              type="button"
-              role="tab"
-              :data-tab="item.id"
-              :id="'feat-tab-' + item.id"
-              class="lcp-switch-btn"
-              :aria-selected="featureTab === item.id"
-              :aria-controls="'feat-panel-' + item.id"
-              :tabindex="featureTab === item.id ? 0 : -1"
-              @click="featureTab = item.id"
-              @keydown="onTabKey($event, switchTabs.map(t => t.id), (v) => featureTab = v)"
-            >{{ item.title }}</button>
-          </div>
+        <div class="lcp-tray" role="tablist" aria-label="System highlights">
+          <button
+            v-for="(item, i) in switchTabs"
+            :key="item.id"
+            type="button"
+            role="tab"
+            :data-tab="item.id"
+            :id="'feat-tab-' + item.id"
+            class="lcp-tray__key"
+            :aria-selected="featureTab === item.id"
+            :aria-controls="'feat-panel-' + item.id"
+            :tabindex="featureTab === item.id ? 0 : -1"
+            @click="featureTab = item.id"
+            @keydown="onTabKey($event, switchTabs.map(t => t.id), (v) => featureTab = v)"
+          ><span class="lcp-tray__num">{{ i + 1 }}</span>{{ item.title }}</button>
+        </div>
 
-          <div
-            v-for="item in switchTabs"
-            v-show="featureTab === item.id"
-            :key="'panel-' + item.id"
-            role="tabpanel"
-            :id="'feat-panel-' + item.id"
-            :aria-labelledby="'feat-tab-' + item.id"
-            class="lcp-cut lcp-graphite lcp-code-pane"
-          >
-            <div class="lcp-code-pane__head">
-              <p class="lcp-code-pane__desc">{{ item.desc }}</p>
-              <span class="lcp-code-pane__cap">{{ item.label }}</span>
-            </div>
-            <pre class="lcp-ascii"><template v-for="(line, i) in item.lines" :key="i"><span :class="i === 0 ? 'lcp-ascii__accent' : ''">{{ line }}</span>{{ '\n' }}</template></pre>
-            <a class="key" :href="withBase('/CONFIGURATION')">Configuration</a>
+        <div
+          v-for="item in switchTabs"
+          v-show="featureTab === item.id"
+          :key="'panel-' + item.id"
+          role="tabpanel"
+          :id="'feat-panel-' + item.id"
+          :aria-labelledby="'feat-tab-' + item.id"
+          class="lcp-cut lcp-graphite lcp-feature"
+        >
+          <div class="lcp-feature__head">
+            <span class="lcp-feature__file">{{ item.label }}</span>
+          </div>
+          <div class="lcp-feature__body">
+            <p class="lcp-feature__desc">{{ item.desc }}</p>
+            <pre class="lcp-code"><template v-for="(line, i) in item.lines" :key="i"><span :class="i === 0 ? 'lcp-code__hi' : ''">{{ line }}</span>{{ '\n' }}</template></pre>
+          </div>
+          <div class="lcp-feature__foot">
+            <a class="key key--dark" :href="withBase('/CONFIGURATION')">Configuration</a>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="lcp-band">
+    <section class="lcp-band lcp-band--tinted" aria-labelledby="lcp-trace">
       <div class="lcp-container">
         <div class="lcp-section-head">
-          <h2 class="lcp-section-title">Commands players reach first</h2>
-          <p class="lcp-section-sub">Backed by Cloud async command execution and optional LuckPerms scoping.</p>
+          <h2 id="lcp-trace" class="lcp-section-title">Permission trace</h2>
+          <p class="lcp-section-sub">Who asks on the left, what the resolver answers on the right.</p>
+        </div>
+
+        <div class="lcp-map" role="table" aria-label="Permission trace from player to verdict">
+          <div class="lcp-map__cap lcp-map__cap--l" role="columnheader">Player</div>
+          <div class="lcp-map__cap lcp-map__cap--r" role="columnheader">Verdict</div>
+          <div v-for="(row, i) in trace" :key="row.who" class="lcp-map__row" role="row" :style="{ '--i': i }">
+            <span class="lcp-map__who" role="cell">{{ row.who }}</span>
+            <span class="lcp-map__wire" aria-hidden="true"></span>
+            <span class="lcp-map__verdict" :class="{ 'is-allow': row.allow }" role="cell">{{ row.verdict }}</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="lcp-band" aria-labelledby="lcp-commands">
+      <div class="lcp-container">
+        <div class="lcp-section-head">
+          <h2 id="lcp-commands" class="lcp-section-title">Commands players reach first</h2>
+          <p class="lcp-section-sub">Paper Brigadier commands with optional LuckPerms scoping.</p>
         </div>
 
         <div class="lcp-table-wrap">
@@ -244,11 +239,7 @@ async function copyQuickCommand() {
               </tr>
             </thead>
             <tbody>
-              <tr
-                v-for="row in commandRows"
-                :key="row.cmd"
-                :class="{ 'is-highlight': row.highlight }"
-              >
+              <tr v-for="row in commandRows" :key="row.cmd" :class="{ 'is-highlight': row.highlight }">
                 <td data-label="Command" class="lcp-mono">{{ row.cmd }}</td>
                 <td data-label="Area">{{ row.scope }}</td>
                 <td data-label="Behavior">{{ row.note }}</td>
@@ -259,21 +250,46 @@ async function copyQuickCommand() {
       </div>
     </section>
 
-    <section class="lcp-band lcp-band--tinted">
+    <section class="lcp-band lcp-band--tinted" aria-labelledby="lcp-api">
       <div class="lcp-container lcp-split">
         <div class="lcp-split__copy">
-          <h2 class="lcp-section-title">Public Java API and events</h2>
+          <h2 id="lcp-api" class="lcp-section-title">Public Java API and events</h2>
           <p>
             Query claim locations, read profile flags, transfer ownership, or listen to claim and warp lifecycle events from external plugins and economy addons.
           </p>
-          <a class="key" :href="withBase('/guide/api')">Java API docs</a>
+          <p class="lcp-split__req">Runs on Paper or Folia 1.21.6+ with Java 25.</p>
+          <div class="lcp-actions">
+            <a class="key key--primary" :href="withBase('/guide/installation')">Install plugin</a>
+            <a class="key" :href="withBase('/guide/api')">Java API docs</a>
+          </div>
         </div>
 
-        <div class="lcp-cut lcp-graphite lcp-code-pane">
-          <span class="lcp-code-pane__cap">LandClaimAPI.java / example</span>
-          <pre class="lcp-ascii"><template v-for="(line, i) in apiLines" :key="i"><span :class="i < 2 ? 'lcp-ascii__accent' : ''">{{ line }}</span>{{ '\n' }}</template></pre>
+        <div class="lcp-cut lcp-graphite lcp-feature">
+          <div class="lcp-feature__head">
+            <span class="lcp-feature__file">LandClaimAPI.java / example</span>
+          </div>
+          <pre class="lcp-code lcp-feature__body"><template v-for="(line, i) in apiLines" :key="i"><span :class="i < 2 ? 'lcp-code__hi' : ''">{{ line }}</span>{{ '\n' }}</template></pre>
         </div>
       </div>
     </section>
+
+    <footer class="lcp-foot">
+      <div class="lcp-container lcp-foot__grid">
+        <div class="lcp-foot__mark">
+          <span class="lcp-foot__name">LandClaimPlugin</span>
+          <p>Released under the MIT License.</p>
+          <p>AyoSynk / LandClaimPlugin</p>
+        </div>
+        <nav v-for="col in footerCols" :key="col.title" class="lcp-foot__col" :aria-label="col.title">
+          <h2 class="lcp-foot__title">{{ col.title }}</h2>
+          <ul>
+            <li v-for="l in col.links" :key="l.text">
+              <a v-if="l.link" :href="withBase(l.link)">{{ l.text }}</a>
+              <a v-else :href="l.href" target="_blank" rel="noreferrer">{{ l.text }}</a>
+            </li>
+          </ul>
+        </nav>
+      </div>
+    </footer>
   </div>
 </template>

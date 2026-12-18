@@ -127,8 +127,8 @@
   --vp-c-default-soft: var(--color-paper-3);
   --vp-font-family-base: var(--font-body);
   --vp-font-family-mono: var(--font-outlier);
-  --vp-code-bg: var(--color-paper-2);
-  --vp-code-color: var(--color-accent-deep);
+  --vp-code-bg: var(--color-paper-3);
+  --vp-code-color: var(--color-ink);
   --vp-code-block-bg: var(--color-graphite);
   --vp-code-block-color: var(--color-graphite-ink);
   --vp-code-line-highlight-color: var(--color-graphite-2);

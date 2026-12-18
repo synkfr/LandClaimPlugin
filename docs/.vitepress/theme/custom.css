@@ -1,13 +1,27 @@
-/* Hallmark · theme: Cobalt · shape: Marquee Hero · genre: modern-minimal · posture: restrained */
-/* Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V4 · weakest: V, dark graphite showcase follows Cobalt docs anatomy · stripped gradients, blurry ambient glows, and decorative emoji tiles in favor of ruled hairlines, keycaps, and bevelled graphite panes */
+/* Hallmark · shape: Stat-Led · genre: modern-minimal · theme: Cobalt (by request) · redesign: full · draw: 1dadeb
+ * hero: Settled · nav: search-led bar (VitePress, kept) · footer: index columns · imagery: the product (a generated ASCII chunk map) · signature: the claim map drawn in characters, wilderness noise resolving into claimed chunk blocks under a pointer lens
+ * axes: light/grotesk-sans/cool · posture: restrained · contrast: pass · fold: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P5 H5 E4 S5 R5 V4 · weakest: E, the field is a drawing of the product's state rather than live server data; it maps real claim kinds (own, ally, admin) and stays faint under the type */
+/* Hallmark · dropped #hero-tab-grid, #hero-tab-trace and their handlers · the field replaces the mock chunk grid; the permission trace moved to its own section */
+/* Hallmark · reworded "Claim protection built for Paper & Folia 1.21.6+" to "Chunk claims for Paper & Folia 1.21.6+" · 58 caps the hero head at seven words */
+/* Hallmark · reworded "Protect builds, custom roles, warps, TNT rules, Locator Bar privacy, and modern mobs with native Paper Dialogs." to "Roles, warps, TNT rules and Locator Bar privacy in Paper Dialogs." · 58 caps the hero sentence at twelve words */
+/* Hallmark · corrected "Paper 26.2+ / Java 25" to "Paper or Folia 1.21.6+ with Java 25", and "Backed by Cloud async command execution" to "Paper Brigadier commands" · both stated facts the code does not have */
+/* Hallmark · waive 78 · doc pages under the VitePress doc layout · section heads stay at --text-2xl so long reference pages scan */
+/* Hallmark · waive 59 · doc pages under the VitePress doc layout · prose sections are VitePress's own rhythm */
+/* Hallmark · waive 77 · doc pages under the VitePress doc layout · reference tables are the content, not a landing strip */
 
-/* VitePress chrome and documentation prose */
+/* ---------- VitePress chrome ---------- */
 .VPNav {
   z-index: var(--z-sticky-nav);
 }
 
-.VPNavBar {
+.VPNavBar,
+.VPNavBar.has-sidebar .content-body,
+.VPNavBar .divider-line {
   background-color: var(--color-paper);
+}
+
+.VPNavBar {
   border-bottom: var(--rule-hair) solid var(--color-rule);
 }
 
@@ -16,23 +30,48 @@
   font-weight: var(--display-weight);
   letter-spacing: var(--tracking-display);
   color: var(--color-ink);
+  border-bottom: 0;
 }
 
 .VPNavBarMenuLink {
   font-family: var(--font-body);
   font-weight: 500;
   font-size: var(--text-sm);
+  color: var(--color-ink-2);
   white-space: nowrap;
   text-decoration: underline;
   text-decoration-color: transparent;
-  text-underline-offset: 0.25em;
+  text-underline-offset: 0.35em;
   transition: color var(--dur-micro) var(--ease-out), text-decoration-color var(--dur-micro) var(--ease-out);
 }
 
 .VPNavBarMenuLink:hover,
 .VPNavBarMenuLink.active {
-  color: var(--color-accent);
+  color: var(--color-ink);
   text-decoration-color: var(--color-accent);
+}
+
+/* Search-led bar: the search field is a cut field, the first thing in the bar */
+.DocSearch-Button,
+.VPNavBarSearchButton {
+  border: var(--rule-hair) solid var(--color-rule-2);
+  border-radius: var(--radius-input);
+  background-color: var(--color-paper-2);
+  transition: border-color var(--dur-micro) var(--ease-out);
+}
+
+@media (min-width: 768px) {
+  .DocSearch-Button,
+  .VPNavBarSearchButton {
+    min-width: 15rem;
+    min-height: 40px;
+  }
+}
+
+.DocSearch-Button:hover,
+.VPNavBarSearchButton:hover {
+  border-color: var(--color-accent);
+  background-color: var(--color-paper);
 }
 
 .VPSidebar {
@@ -40,20 +79,70 @@
   border-right: var(--rule-hair) solid var(--color-rule);
 }
 
-.VPSidebarItem .text {
+.VPSidebarItem.level-0 > .item > .text,
+.VPSidebarItem.level-0 > .item > h2.text {
+  font-family: var(--font-display);
+  font-weight: 500;
   font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.VPSidebarItem .link {
+  border-radius: var(--radius-input);
+}
+
+.VPSidebarItem .link > .text {
+  font-size: var(--text-sm);
+  color: var(--color-ink-2);
+  transition: color var(--dur-micro) var(--ease-out);
+}
+
+.VPSidebarItem .link:hover > .text {
+  color: var(--color-ink);
 }
 
 .VPSidebarItem.is-active > .item .link > .text {
-  color: var(--color-accent);
+  color: var(--color-accent-deep);
+  font-weight: 500;
 }
 
+.VPSidebarItem.is-active > .item > .indicator {
+  background-color: var(--color-accent);
+}
+
+.VPDocAsideOutline .outline-title {
+  font-family: var(--font-display);
+  font-weight: 500;
+  color: var(--color-muted);
+}
+
+.VPDocAsideOutline .outline-link {
+  color: var(--color-ink-2);
+  transition: color var(--dur-micro) var(--ease-out);
+}
+
+.VPDocAsideOutline .outline-link:hover,
+.VPDocAsideOutline .outline-link.active {
+  color: var(--color-accent-deep);
+}
+
+.VPDocAsideOutline .outline-marker {
+  background-color: var(--color-accent);
+}
+
+/* ---------- Documentation prose ---------- */
 .vp-doc {
-  max-width: 72ch;
+  max-width: 76ch;
+}
+
+.vp-doc p,
+.vp-doc li {
+  max-width: 68ch;
 }
 
 .vp-doc h1 {
   font-size: var(--text-display-s);
+  line-height: 1.04;
   margin-bottom: var(--space-md);
 }
 
@@ -67,49 +156,82 @@
 
 .vp-doc h3 {
   font-size: var(--text-lg);
+  font-weight: 500;
   margin-top: var(--space-xl);
   margin-bottom: var(--space-xs);
 }
 
+.vp-doc .header-anchor {
+  color: var(--color-glyph-3);
+}
+
 .vp-doc a {
+  color: var(--color-accent-deep);
+  font-weight: 500;
+  text-decoration: underline;
   text-decoration-color: var(--color-rule-2);
   text-underline-offset: 0.2em;
   transition: text-decoration-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
 }
 
 .vp-doc a:hover {
-  color: var(--color-accent-deep);
+  color: var(--color-ink);
   text-decoration-color: var(--color-accent);
 }
 
+/* Ruled tables: hairline rows, no zebra, commands in mono without chips.
+   VitePress's own block table stays, so wide tables scroll inside their box. */
+
 .vp-doc table {
-  width: 100%;
   border-collapse: collapse;
   margin: var(--space-lg) 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.vp-doc tr {
+  background-color: transparent;
+  border-top: 0;
+}
+
+.vp-doc tr:nth-child(2n) {
+  background-color: transparent;
 }
 
 .vp-doc th,
 .vp-doc td {
-  border-left: 0;
-  border-right: 0;
-  border-color: var(--color-rule);
-  padding: var(--space-sm) var(--space-md);
+  border: 0;
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+  padding: var(--space-sm) var(--space-md) var(--space-sm) 0;
   text-align: start;
+  vertical-align: top;
 }
 
 .vp-doc th {
-  font-family: var(--font-body);
-  font-size: var(--text-xs);
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
   font-weight: 500;
   color: var(--color-muted);
+  background-color: transparent;
+  border-bottom-color: var(--color-rule-2);
+}
+
+.vp-doc tbody tr:hover td {
   background-color: var(--color-paper-2);
 }
 
-.vp-doc code {
-  font-family: var(--font-outlier);
-  font-size: var(--text-sm);
+.vp-doc td:first-child > code {
+  background-color: transparent;
+  padding: 0;
+  color: var(--color-ink);
 }
 
+.vp-doc :not(pre) > code {
+  font-family: var(--font-outlier);
+  font-size: 0.875em;
+  border-radius: var(--radius-input);
+}
+
+/* Code on graphite, cut on two corners */
 .vp-doc div[class*="language-"] {
   background-color: var(--color-graphite);
   color: var(--color-graphite-ink);
@@ -117,8 +239,21 @@
   border: var(--rule-hair) solid var(--color-graphite-2);
 }
 
+@supports (corner-shape: bevel) {
+  .vp-doc div[class*="language-"] {
+    border-radius: var(--cut-l) var(--space-2xs) var(--cut-l) var(--space-2xs);
+    corner-shape: bevel round bevel round;
+  }
+}
+
+html:not(.dark) .vp-doc div[class*="language-"] .vp-code span {
+  /* one ink on graphite: the light shiki palette fails contrast here, and Cobalt keeps code monotone */
+  color: var(--color-graphite-ink);
+}
+
 .vp-doc div[class*="language-"] > span.lang {
   color: var(--color-graphite-muted);
+  font-family: var(--font-display);
 }
 
 .vp-doc div[class*="language-"] > button.copy {
@@ -127,18 +262,55 @@
   color: var(--color-graphite-ink);
 }
 
-.vp-doc div[class*="language-"] > button.copy.copied::before {
-  background-color: transparent;
-  color: var(--color-graphite-ink);
+.vp-doc div[class*="language-"] > button.copy:focus-visible,
+.lcp-graphite :focus-visible {
+  outline-color: var(--color-accent-2);
+}
+
+/* Custom blocks: a paper step with a hairline, the kind marked on the left edge */
+.vp-doc .custom-block {
+  border: var(--rule-hair) solid var(--color-rule);
+  border-left-width: 3px;
+  border-radius: var(--radius-input);
+  background-color: var(--color-paper-2);
+  color: var(--color-ink);
+}
+
+.vp-doc .custom-block.tip { border-left-color: var(--color-accent); }
+.vp-doc .custom-block.info { border-left-color: var(--color-rule-2); }
+.vp-doc .custom-block.warning,
+.vp-doc .custom-block.danger { border-left-color: var(--color-error); }
+
+.vp-doc .custom-block-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+.VPDocFooter .edit-link-button {
+  color: var(--color-accent-deep);
+}
+
+.VPDocFooter .pager-link {
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-card);
+  transition: border-color var(--dur-micro) var(--ease-out);
+}
+
+.VPDocFooter .pager-link:hover {
+  border-color: var(--color-accent);
+}
+
+.VPDocFooter .pager-link .title {
+  font-family: var(--font-display);
+  color: var(--color-ink);
 }
 
 .VPFooter {
   background-color: var(--color-paper-2);
   border-top: var(--rule-hair) solid var(--color-rule);
-  padding: var(--space-xl) var(--gutter);
 }
 
-/* Shared container and Cobalt surfaces */
+/* ---------- Shared Cobalt surfaces ---------- */
 .lcp-page {
   width: 100%;
 }
@@ -170,7 +342,7 @@
   border-color: var(--color-graphite-2);
 }
 
-/* Tactile keycap controls */
+/* Keycaps */
 .key {
   display: inline-flex;
   align-items: center;
@@ -193,9 +365,7 @@
   transition: transform var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
 }
 
-.key:hover {
-  transform: translateY(-1px);
-}
+.key:hover { transform: translateY(-1px); }
 
 .key:active {
   transform: translateY(3px);
@@ -216,78 +386,97 @@
   box-shadow: var(--shadow-key-accent);
 }
 
-.key--primary:hover {
-  background-color: var(--color-accent-deep);
+.key--primary:hover { background-color: var(--color-accent-deep); }
+
+.key--dark {
+  background-color: var(--color-graphite-2);
+  border-color: var(--color-graphite-glyph-2);
+  color: var(--color-graphite-ink);
+  box-shadow: 0 3px 0 0 var(--color-graphite-glyph-1);
 }
 
-.lcp-tab:disabled,
-.lcp-tab[aria-disabled="true"],
-.lcp-switch-btn:disabled,
-.lcp-switch-btn[aria-disabled="true"],
+.key--dark:hover { background-color: var(--color-graphite-glyph-1); }
+
+.lcp-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-md);
+  border: var(--rule-hair) solid var(--color-rule-2);
+  border-radius: var(--radius-input);
+  background-color: var(--color-key-face);
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: var(--shadow-key);
+  transition: transform var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+}
+
+.lcp-copy-btn:hover { transform: translateY(-1px); }
+
+.lcp-copy-btn:active {
+  transform: translateY(3px);
+  box-shadow: var(--shadow-key-press);
+}
+
 .lcp-copy-btn:disabled,
-.lcp-copy-btn[aria-disabled="true"] {
+.lcp-tray__key:disabled {
   opacity: 0.55;
   cursor: not-allowed;
-  transform: none;
 }
 
-.lcp-tab:active,
-.lcp-switch-btn:active,
-.lcp-copy-btn:active {
-  transform: translateY(1px);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .key,
-  .lcp-tab,
-  .lcp-switch-btn,
-  .lcp-copy-btn {
-    transition: background-color var(--dur-micro) linear;
-  }
-
-  .key:hover,
-  .key:active,
-  .lcp-tab:active,
-  .lcp-switch-btn:active,
-  .lcp-copy-btn:active {
-    transform: none;
-  }
-}
-
-/* Section 1: Corridor hero over 8x16 cell grid */
+/* ---------- 1. Hero: the claim field ---------- */
 .lcp-hero {
   position: relative;
-  min-height: min(82svh, 46rem);
+  isolation: isolate;
   display: flex;
   align-items: center;
+  min-height: min(calc(100svh - var(--vp-nav-height, 64px)), 46rem);
   padding-block: var(--space-2xl);
   border-bottom: var(--rule-hair) solid var(--color-rule);
   background-color: var(--color-paper);
+  /* stands in for the field when scripting is off */
   background-image: radial-gradient(var(--color-glyph-1) 1px, transparent 1px);
   background-size: var(--cell-w) var(--cell-h);
 }
 
-.lcp-hero__grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+.lcp-field {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+}
+
+.lcp-hero:has(.lcp-field[data-live]) {
+  background-image: none;
+}
+
+.lcp-hero__inner {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
   gap: var(--gap-columns);
-  align-items: center;
 }
 
 .lcp-hero__copy {
   min-width: 0;
+  max-width: 40rem;
 }
 
 .lcp-hero__title {
   margin: 0 0 var(--space-md) 0;
-  max-width: 15ch;
+  max-width: 12ch;
   font-size: var(--text-display);
   line-height: 1.02;
 }
 
 .lcp-hero__lead {
   margin: 0 0 var(--space-lg) 0;
-  max-width: 44ch;
+  max-width: 34ch;
   font-size: var(--text-lead);
   line-height: 1.5;
   color: var(--color-ink-2);
@@ -303,10 +492,9 @@
 .lcp-cmd {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-sm);
-  margin-top: var(--space-md);
-  padding: var(--space-xs) var(--space-sm);
-  background-color: var(--color-paper);
+  gap: var(--space-md);
+  margin-top: var(--space-lg);
+  padding: var(--space-xs) var(--space-sm) var(--space-xs) var(--space-md);
 }
 
 .lcp-cmd code {
@@ -315,142 +503,43 @@
   color: var(--color-ink);
 }
 
-.lcp-copy-btn {
-  display: inline-flex;
-  align-items: center;
-  min-height: 36px;
-  padding: 0 var(--space-sm);
-  border: var(--rule-hair) solid var(--color-rule-2);
-  border-radius: var(--radius-input);
-  background-color: var(--color-paper-2);
-  color: var(--color-ink);
-  font-family: var(--font-body);
-  font-size: var(--text-xs);
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
-}
-
-.lcp-copy-btn:hover {
-  background-color: var(--color-accent-wash);
-  border-color: var(--color-accent);
-}
-
-/* Right hero inspector pane */
-.lcp-panel__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-sm);
-  padding: var(--space-sm) var(--space-md);
-  border-bottom: var(--rule-hair) solid var(--color-graphite-2);
-}
-
-.lcp-panel__tabs {
-  display: inline-flex;
-  gap: var(--space-2xs);
-}
-
-.lcp-tab {
-  min-height: 36px;
-  padding: 0 var(--space-sm);
-  border: var(--rule-hair) solid transparent;
-  border-radius: var(--radius-input);
-  background-color: transparent;
-  color: var(--color-graphite-muted);
-  font-family: var(--font-body);
-  font-size: var(--text-xs);
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
-}
-
-.lcp-tab[aria-selected="true"] {
-  background-color: var(--color-graphite-2);
-  color: var(--color-graphite-ink);
-  border-color: var(--color-accent-edge);
-}
-
-.lcp-panel__meta {
-  font-family: var(--font-outlier);
-  font-size: var(--text-xs);
-  color: var(--color-accent-2);
-}
-
-.lcp-panel__body {
-  padding: var(--space-md);
-}
-
-.lcp-ascii {
-  margin: 0;
-  font-family: var(--font-outlier);
-  font-size: var(--text-sm);
-  line-height: 1.55;
-  color: var(--color-graphite-ink);
-  overflow-x: auto;
-}
-
-.lcp-ascii__accent {
-  color: var(--color-accent-2);
-}
-
-.lcp-ascii__muted {
-  color: var(--color-graphite-muted);
-}
-
 .lcp-legend {
   display: grid;
-  gap: var(--space-2xs);
-  margin-top: var(--space-sm);
-  padding-top: var(--space-sm);
-  border-top: var(--rule-hair) solid var(--color-graphite-2);
-  font-family: var(--font-outlier);
-  font-size: var(--text-xs);
-  color: var(--color-graphite-muted);
-}
-
-.lcp-trace {
+  gap: var(--space-xs);
   margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.lcp-trace li {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-md);
-  padding: var(--space-xs) 0;
-  border-bottom: var(--rule-hair) solid var(--color-graphite-2);
-  font-family: var(--font-outlier);
+  padding: var(--space-sm) var(--space-md);
   font-size: var(--text-sm);
+  color: var(--color-ink-2);
 }
 
-.lcp-trace li:last-child {
-  border-bottom: 0;
+.lcp-legend > div {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-sm);
 }
 
-.lcp-trace__allow {
-  color: var(--color-accent-2);
+.lcp-legend dd { margin: 0; }
+
+.lcp-legend__glyph {
+  min-width: 4ch;
+  font-family: var(--font-outlier);
+  color: var(--color-glyph-4);
 }
 
-/* Sections below hero */
+.lcp-legend__glyph--own { color: var(--color-accent-deep); }
+.lcp-legend__glyph--ally { color: var(--color-glyph-3); }
+
+/* ---------- Bands ---------- */
 .lcp-band {
   padding-block: var(--section-gap-s);
   border-bottom: var(--rule-hair) solid var(--color-rule);
 }
 
-.lcp-band--tinted {
-  background-color: var(--color-paper-2);
-}
+.lcp-band--tinted { background-color: var(--color-paper-2); }
 
 .lcp-section-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-md);
+  display: grid;
+  gap: var(--space-sm);
   margin-bottom: var(--space-xl);
 }
 
@@ -458,81 +547,186 @@
   margin: 0;
   max-width: 22ch;
   font-size: var(--text-section);
-  line-height: 1.06;
+  line-height: 1.04;
+  border: 0;
+  padding: 0;
 }
 
 .lcp-section-sub {
   margin: 0;
-  max-width: 44ch;
+  max-width: 52ch;
+  font-size: var(--text-lead);
   color: var(--color-ink-2);
 }
 
-/* Section 2: Dual-pane interactive showcase */
-.lcp-showcase {
-  display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-  gap: var(--gap-columns);
-  align-items: stretch;
-}
-
-.lcp-switch-list {
-  display: grid;
-  gap: var(--space-sm);
-}
-
-.lcp-switch-btn {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  min-height: 48px;
-  text-align: start;
-  padding: var(--space-md) var(--space-lg);
-  border: var(--rule-hair) solid var(--color-rule);
+/* ---------- 2. Switcher: keys on a sunken tray ---------- */
+.lcp-tray {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin-bottom: var(--space-lg);
+  padding: var(--space-xs);
+  border: var(--rule-hair) solid var(--color-rule-2);
   border-radius: var(--radius-card);
-  background-color: var(--color-paper);
+  background-color: var(--color-paper-3);
+  box-shadow: var(--shadow-key-press);
+}
+
+.lcp-tray__key {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-sm);
+  min-height: 48px;
+  padding: var(--space-sm) var(--space-lg);
+  border: var(--rule-hair) solid var(--color-rule-2);
+  border-radius: var(--radius-input);
+  background-color: var(--color-key-face);
   color: var(--color-ink);
   font-family: var(--font-display);
-  font-size: var(--text-title);
+  font-size: var(--text-md);
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  transition: border-color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+  box-shadow: var(--shadow-key);
+  transition: transform var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
 }
 
-.lcp-switch-btn[aria-selected="true"] {
-  border-color: var(--color-accent);
-  background-color: var(--color-accent-wash);
+.lcp-tray__key:hover { transform: translateY(-1px); }
+
+.lcp-tray__key:active,
+.lcp-tray__key[aria-selected="true"] {
+  transform: translateY(3px);
+  box-shadow: var(--shadow-key-press);
+  background-color: var(--color-paper-2);
 }
 
-.lcp-code-pane {
-  padding: var(--space-lg);
+.lcp-tray__num {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.lcp-tray__key[aria-selected="true"] .lcp-tray__num { color: var(--color-accent); }
+
+.lcp-feature {
+  overflow: hidden;
+}
+
+.lcp-feature__head {
   display: flex;
-  flex-direction: column;
   justify-content: space-between;
   gap: var(--space-md);
+  padding: var(--space-sm) var(--space-lg);
+  background-color: var(--color-graphite-2);
+  border-bottom: var(--rule-hair) solid var(--color-graphite-glyph-1);
 }
 
-.lcp-code-pane__head {
-  display: grid;
-  gap: var(--space-2xs);
-  border-bottom: var(--rule-hair) solid var(--color-graphite-2);
-  padding-bottom: var(--space-sm);
-}
-
-.lcp-code-pane__desc {
-  margin: 0;
-  font-size: var(--text-md);
-  color: var(--color-graphite-ink);
-  line-height: 1.5;
-}
-
-.lcp-code-pane__cap {
-  font-family: var(--font-body);
-  font-size: var(--text-xs);
+.lcp-feature__file {
+  font-family: var(--font-outlier);
+  font-size: var(--text-sm);
   color: var(--color-graphite-muted);
 }
 
-/* Section 3: Ruled command & integration table */
+.lcp-feature__body {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: var(--gap-columns);
+  padding: var(--space-xl) var(--space-lg);
+}
+
+.lcp-feature__desc {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-title);
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--color-graphite-ink);
+}
+
+.lcp-feature__foot {
+  padding: 0 var(--space-lg) var(--space-lg);
+}
+
+.lcp-code {
+  margin: 0;
+  font-family: var(--font-outlier);
+  font-size: var(--text-sm);
+  line-height: 1.75;
+  color: var(--color-graphite-ink);
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.lcp-code__hi { color: var(--color-accent-2); }
+
+pre.lcp-feature__body { display: block; }
+
+/* ---------- 3. Mapping: player to verdict on hairlines ---------- */
+.lcp-map {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(4rem, 0.6fr) minmax(0, 1fr);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+
+.lcp-map__cap {
+  padding: var(--space-sm) var(--space-lg);
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--color-graphite-muted);
+  background-color: var(--color-graphite-2);
+}
+
+.lcp-map__cap--l { grid-column: 1; }
+.lcp-map__cap--r { grid-column: 3; }
+
+.lcp-map__row {
+  display: contents;
+}
+
+.lcp-map__who,
+.lcp-map__verdict {
+  display: flex;
+  align-items: center;
+  min-height: 64px;
+  padding: var(--space-sm) var(--space-lg);
+  font-family: var(--font-outlier);
+  font-size: var(--text-md);
+  color: var(--color-graphite-ink);
+  background-color: var(--color-graphite);
+  border-top: var(--rule-hair) solid var(--color-graphite-2);
+}
+
+.lcp-map__verdict {
+  font-family: var(--font-display);
+  font-size: var(--text-title);
+  font-weight: 600;
+  color: var(--color-graphite-muted);
+}
+
+.lcp-map__verdict.is-allow { color: var(--color-accent-2); }
+
+.lcp-map__wire {
+  position: relative;
+  align-self: center;
+  height: var(--rule-hair);
+  background-color: var(--color-rule-2);
+}
+
+.lcp-map__wire::before,
+.lcp-map__wire::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  width: 7px;
+  height: 7px;
+  background-color: var(--color-glyph-4);
+}
+
+.lcp-map__wire::before { left: 0; }
+.lcp-map__wire::after { right: 0; }
+
+/* ---------- 4. Command table ---------- */
 .lcp-table-wrap {
   width: 100%;
   overflow-x: auto;
@@ -546,40 +740,127 @@
 
 .lcp-table th,
 .lcp-table td {
-  padding: var(--space-md) var(--space-sm);
+  padding: var(--space-md) var(--space-md) var(--space-md) 0;
   border-bottom: var(--rule-hair) solid var(--color-rule);
   text-align: start;
   vertical-align: top;
 }
 
 .lcp-table th {
-  font-family: var(--font-body);
+  font-family: var(--font-display);
   font-size: var(--text-sm);
   font-weight: 500;
   color: var(--color-muted);
+  border-bottom-color: var(--color-rule-2);
 }
 
-.lcp-table tr.is-highlight td {
-  background-color: var(--color-accent-wash);
-}
+.lcp-table tr.is-highlight td { background-color: var(--color-accent-wash); }
+.lcp-table tr.is-highlight td:first-child { padding-left: var(--space-sm); }
 
 .lcp-mono {
   font-family: var(--font-outlier);
   font-size: var(--text-sm);
+  white-space: nowrap;
 }
 
-/* Section 4: API code split */
+/* ---------- 5. API split, the closing install ---------- */
 .lcp-split {
   display: grid;
-  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
   gap: var(--gap-columns);
   align-items: center;
 }
 
 .lcp-split__copy p {
-  margin: var(--space-md) 0 var(--space-lg) 0;
-  max-width: 48ch;
+  margin: var(--space-md) 0 0 0;
+  max-width: 46ch;
   color: var(--color-ink-2);
+}
+
+.lcp-split__copy .lcp-actions { margin-top: var(--space-lg); }
+
+.lcp-split__req {
+  font-family: var(--font-display);
+  font-weight: 500;
+}
+
+/* ---------- 6. Footer: index columns ---------- */
+.lcp-foot {
+  padding-block: var(--space-2xl);
+  background-color: var(--color-paper);
+}
+
+.lcp-foot__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr));
+  gap: var(--gap-columns);
+}
+
+.lcp-foot__name {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: var(--display-weight);
+  letter-spacing: var(--tracking-display);
+}
+
+.lcp-foot__mark p {
+  margin: var(--space-xs) 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.lcp-foot__title {
+  margin: 0 0 var(--space-sm);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--color-muted);
+  border: 0;
+  padding: 0;
+}
+
+.lcp-foot__col ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--space-2xs);
+}
+
+.lcp-foot__col a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  font-size: var(--text-sm);
+  color: var(--color-ink-2);
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 0.25em;
+  transition: color var(--dur-micro) var(--ease-out), text-decoration-color var(--dur-micro) var(--ease-out);
+}
+
+.lcp-foot__col a:hover {
+  color: var(--color-ink);
+  text-decoration-color: var(--color-accent);
+}
+
+/* ---------- Reduced motion and small screens ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .key,
+  .lcp-tray__key,
+  .lcp-copy-btn {
+    transition: background-color var(--dur-micro) linear;
+  }
+
+  .key:hover,
+  .key:active,
+  .lcp-tray__key:hover,
+  .lcp-tray__key:active,
+  .lcp-tray__key[aria-selected="true"],
+  .lcp-copy-btn:hover,
+  .lcp-copy-btn:active {
+    transform: none;
+  }
 }
 
 @media (max-width: 60rem) {
@@ -588,21 +869,36 @@
     padding-block: var(--space-xl);
   }
 
-  .lcp-hero__grid,
-  .lcp-showcase,
-  .lcp-split {
+  .lcp-field { display: none; }
+
+  .lcp-hero:has(.lcp-field[data-live]) {
+    background-image: radial-gradient(var(--color-glyph-1) 1px, transparent 1px);
+  }
+
+  .lcp-hero__inner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .lcp-band { padding-block: var(--space-2xl); }
+
+  .lcp-split,
+  .lcp-feature__body {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .lcp-band {
-    padding-block: var(--space-2xl);
-  }
+  .lcp-foot__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 40rem) {
-  .lcp-table thead {
-    display: none;
+  .lcp-map {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
+
+  .lcp-map__cap--r { grid-column: 2; }
+  .lcp-map__wire { display: none; }
+
+  .lcp-table thead { display: none; }
 
   .lcp-table tr,
   .lcp-table td {
@@ -622,8 +918,9 @@
 
   .lcp-table td[data-label]::before {
     content: attr(data-label) ": ";
-    font-family: var(--font-body);
     font-size: var(--text-xs);
     color: var(--color-muted);
   }
+
+  .lcp-foot__grid { grid-template-columns: minmax(0, 1fr); }
 }
