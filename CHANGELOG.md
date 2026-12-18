@@ -2,6 +2,36 @@
 
 All notable changes to LandClaimPlugin are documented in this file.
 
+## [4.0.1] - 2026-12-18
+
+Drop-in update for `4.0.0`: no config or database changes. Update LandClaimPlugin-Economy to `4.0.1` at the same time.
+
+### Fixed
+- **Claims lost on load errors:** `SQLProfileDao.getAllProfiles()` and `getProfile()` no longer swallow SQL errors and return partial results. Startup now loads profiles and warps before the plugin finishes enabling, and disables the plugin if loading fails, instead of starting with missing claims that later saves could overwrite.
+- **Claims dropped from memory:** removed the 10,000-entry cap on `profileCache`. It is the only in-memory copy of loaded claims, so evicted profiles stopped being protected. `removeAllChunksForProfile` now also clears the profile-ID index.
+- **Claim sales:** `transferClaimProfile` always merges the sold claim into the buyer's own profile (creating one if needed), so the buyer's lookups and limits see it and the seller's old profile row is removed.
+- **Redis sync between servers:** messages now carry a per-server ID and a server ignores its own. On `INVALIDATE_PROFILE` a server reloads the profile from the database instead of only dropping it; if the reload fails it keeps its local copy.
+- **Fire across claim borders:** fire spreading from outside a claim (`BlockIgniteEvent` without a player) and `BlockBurnEvent` are now blocked at claim borders.
+- **Raid mode and admin claims:** raid mode no longer opens flags, forces PvP, or allows explosions and hanging-entity breaks inside admin claims.
+- **Raid toggle not saved on shutdown:** `/claim admin raid` saves `config.yml` immediately instead of on a background thread.
+- **Main-thread stalls:** the claim-limit check for an offline owner now does one cached player lookup instead of one blocking query per claim.
+- **Folia thread safety:** `ClaimProfile` collections and permission flag sets use concurrent collections, so region threads can read claims while another thread edits them.
+
+### LandClaimPlugin-Economy 4.0.1
+- **Fixed:** a claim can be auctioned again after an earlier auction for it ended (the finished row no longer blocks the unique index).
+- **Fixed:** bids, buyouts, and auction endings are compare-and-set on the bid that was read, so a refund always goes to the player who was actually outbid and no bid is lost to a race.
+- **Fixed:** market sales and auctions pay the seller only after the claim transfer succeeds. The payout clawback on failed transfers is removed.
+- **Fixed:** queued offline payouts are removed from the queue before they are paid, so two servers or a quick relog cannot pay them twice. A rejected deposit is queued again.
+- **Fixed:** claim, warp, and invite fees are charged at `HIGHEST` priority, so actions cancelled by other plugins are no longer charged.
+- **Fixed:** if the database is unavailable during a tax run, the run is skipped instead of resetting claims' unpaid tax days.
+- **Changed:** the tax run reads the whole tax ledger in one query and checks the offline bypass permission only when a tax day is due. Bypassed owners never build up debt.
+- **Changed:** `isClaimLocked` (called by core on unclaim) uses one row-existence query instead of building listing and auction objects with name lookups.
+- **Changed:** the addon uses core's `FoliaScheduler`; its duplicate copy is removed.
+- **Added:** the first automated test, `AuctionManagerTest`, covering bid races, refunds, failed settlement, and re-auctioning.
+
+### Docs
+- Redesigned the documentation home page and theme: a live ASCII chunk-map hero, a feature switcher, a permission-trace walkthrough, and restyled search, sidebar, tables, and code blocks.
+
 ## [4.0.0] - 2026-11-28
 
 ### Added

@@ -39,7 +39,8 @@ Create claim profiles, protect builds and modern entities, manage settings with 
 
 ### Protection and toggles
 - **Per-claim toggles.** Control claim PvP (`/claim pvp <on/off> [seconds]`), TNT explosions, mob spawning, Locator Bar privacy/tinting, borders, and enter/leave titles in `/claim menu settings`.
-- **1.21.6–1.21.11+ world safety.** Block pistons crossing claim borders, creepers, Wind Charge block triggers, Happy Ghast mounting/harness changes, Copper Golem cross-border sorting (`1.21.9+`), sign editing, vehicle theft, item pickups, and namespace-prefixed commands.
+- **1.21.6–1.21.11+ world safety.** Block pistons and fire spreading across claim borders, creepers, Wind Charge block triggers, Happy Ghast mounting/harness changes, Copper Golem cross-border sorting (`1.21.9+`), sign editing, vehicle theft, item pickups, and namespace-prefixed commands.
+- **Raid events.** `/claim admin raid on` opens containers, doors, and redstone in every player claim for an event, with optional PvP and explosions. Admin claims stay protected.
 - **Wilderness protection.** Optional `wildernessProtection.enabled` mode denies build and interaction flags outside claims while letting players fight mobs or travel freely unless locked down further.
 - **Combat tag bypass and auto-decay.** Prevents combat-tagged players from hiding behind claim PvP protection and optionally unclaims land from long-inactive players with VIP/staff exemptions.
 
@@ -58,7 +59,7 @@ Create claim profiles, protect builds and modern entities, manage settings with 
 3. Restart your server (requires Paper or Folia 1.21.6+ on Java 25+).
 4. Edit `plugins/LandClaimPlugin/config.yml`, `plugins/LandClaimPlugin/locales/messages_en-US.yml`, and menus under `plugins/LandClaimPlugin/menus/`, then run `/claim admin reload`.
 
-Upgrading from 3.4.0 automatically backs up existing files to `config.yml.bk`, `locales/<message>.yml.bk`, and `menus/<menu>.yml.bk` before migrating YAML layouts and generating refreshed 4.0.0 menu defaults.
+Upgrading from 3.4.0 automatically backs up existing files to `config.yml.bk`, `locales/<message>.yml.bk`, and `menus/<menu>.yml.bk` before migrating YAML layouts and generating refreshed 4.0.0 menu defaults. Updating from 4.0.0 to 4.0.1 needs no config or database changes; update LandClaimPlugin-Economy to 4.0.1 at the same time. See the [Changelog](CHANGELOG.md).
 
 ## Commands
 

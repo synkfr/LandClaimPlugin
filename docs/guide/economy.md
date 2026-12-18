@@ -1,13 +1,13 @@
-# Economy Addon (`4.0.0`)
+# Economy Addon (`4.0.1`)
 
-`LandClaimPlugin-Economy` adds configurable chunk claiming costs, voluntary unclaim and warp refunds, invite fees, slot purchases, daily upkeep taxes, a fixed-price marketplace, and timed auctions. It targets Paper and Folia `1.21.6+` on Java 25 and requires [LandClaimPlugin `4.0.0`](https://github.com/synkfr/LandClaimPlugin) and a [Vault](https://www.spigotmc.org/resources/vault.34315/) economy provider.
+`LandClaimPlugin-Economy` adds configurable chunk claiming costs, voluntary unclaim and warp refunds, invite fees, slot purchases, daily upkeep taxes, a fixed-price marketplace, and timed auctions. It targets Paper and Folia `1.21.6+` on Java 25 and requires [LandClaimPlugin `4.0.1`](https://github.com/synkfr/LandClaimPlugin) and a [Vault](https://www.spigotmc.org/resources/vault.34315/) economy provider.
 
 ---
 
 ## Installation
 
-1. Install **LandClaimPlugin `4.0.0`**, **Vault** (or VaultUnlocked), and an economy provider plugin.
-2. Drop `LandClaimPlugin-Economy-4.0.0.jar` into `plugins/`.
+1. Install **LandClaimPlugin `4.0.1`**, **Vault** (or VaultUnlocked), and an economy provider plugin.
+2. Drop `LandClaimPlugin-Economy-4.0.1.jar` into `plugins/`.
 3. Restart the server.
 4. Enable the features you want in `plugins/LandClaimPlugin-Economy/config.yml` and run `/claimmarket admin reload`.
 

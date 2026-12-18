@@ -208,7 +208,7 @@ These are the flags you can check using `api.hasPermission()`:
     <dependency>
         <groupId>com.github.synkfr</groupId>
         <artifactId>LandClaimPlugin</artifactId>
-        <version>4.0.0</version>
+        <version>4.0.1</version>
         <scope>provided</scope>
     </dependency>
 </dependencies>

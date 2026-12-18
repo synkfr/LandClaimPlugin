@@ -6,7 +6,7 @@
 
     <groupId>com.github.synkfr</groupId>
     <artifactId>LandClaimPlugin</artifactId>
-    <version>4.0.0</version>
+    <version>4.0.1</version>
     <packaging>jar</packaging>
 
     <name>LandClaimPlugin</name>

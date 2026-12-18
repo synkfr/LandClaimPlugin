@@ -97,7 +97,7 @@ These placeholders return claim limits, custom roles, members, warps, and costs 
 
 ---
 
-## 4. Economy Addon Placeholders (`LandClaimPlugin-Economy 4.0.0`)
+## 4. Economy Addon Placeholders (`LandClaimPlugin-Economy 4.0.1`)
 
 Registered automatically when [LandClaimPlugin-Economy](/guide/economy) and PlaceholderAPI are installed.
 

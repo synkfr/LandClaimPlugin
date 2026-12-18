@@ -17,7 +17,7 @@ cd LandClaimPlugin
 mvn clean package
 ```
 
-Output: `target/LandClaimPlugin-4.0.0.jar` (shaded JAR with all dependencies)
+Output: `target/LandClaimPlugin-4.0.1.jar` (shaded JAR with all dependencies)
 
 ## Project Structure
 
